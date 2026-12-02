@@ -1,0 +1,768 @@
+diff --git a/node_modules/expo-camera/android/build.gradle b/node_modules/expo-camera/android/build.gradle
+index af8f083..1e211c5 100644
+--- a/node_modules/expo-camera/android/build.gradle
++++ b/node_modules/expo-camera/android/build.gradle
+@@ -17,20 +17,25 @@ android {
+   defaultConfig {
+     versionCode 32
+     versionName "58.0.14"
++    testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+     consumerProguardFiles "proguard-rules.pro"
+   }
+-}
+-
+-// CameraX 1.6.0 requires listenablefuture:1.0 at compile time, but the React Native
+-// Gradle plugin pulls in full Guava which forces listenablefuture to 9999.0-empty
+-// (an intentionally empty jar). Override this to restore the real ListenableFuture class.
+-configurations.configureEach {
+-  resolutionStrategy.force "com.google.guava:listenablefuture:1.0"
++  sourceSets {
++    main {
++      assets.srcDir(new File(projectDir, "../../../assets/environmental"))
++    }
++    androidTest {
++      assets.srcDir(new File(projectDir, "../../../assets/environmental-test"))
++    }
++  }
+ }
+ 
+ dependencies {
+   def camerax_version = "1.6.0"
+ 
++  // Bundled on-device object detection used by Oraya Environmental Awareness.
++  implementation "com.google.mediapipe:tasks-vision:1.0.0"
++
+   api "androidx.exifinterface:exifinterface:1.4.2"
+   api "androidx.appcompat:appcompat:1.7.1"
+ 
+@@ -54,4 +59,7 @@ dependencies {
+   testImplementation "org.robolectric:robolectric:4.16"
+   testImplementation 'junit:junit:4.13.2'
+   testImplementation 'io.mockk:mockk:1.14.9'
++  androidTestImplementation "androidx.test:runner:1.6.2"
++  androidTestImplementation "androidx.test:core:1.6.1"
++  androidTestImplementation "androidx.test.ext:junit:1.2.1"
+ }
+diff --git a/node_modules/expo-camera/android/src/androidTest/java/expo/modules/camera/analyzers/OrayaObjectDetectorTest.kt b/node_modules/expo-camera/android/src/androidTest/java/expo/modules/camera/analyzers/OrayaObjectDetectorTest.kt
+new file mode 100644
+index 0000000..f54fdf0
+--- /dev/null
++++ b/node_modules/expo-camera/android/src/androidTest/java/expo/modules/camera/analyzers/OrayaObjectDetectorTest.kt
+@@ -0,0 +1,156 @@
++package expo.modules.camera.analyzers
++
++import android.content.Context
++import android.graphics.Bitmap
++import android.graphics.BitmapFactory
++import android.graphics.ImageFormat
++import android.graphics.Rect
++import android.media.Image
++import android.util.Log
++import androidx.camera.core.ImageInfo
++import androidx.camera.core.ImageProxy
++import androidx.camera.core.impl.TagBundle
++import androidx.camera.core.impl.utils.ExifData
++import androidx.test.core.app.ApplicationProvider
++import androidx.test.ext.junit.runners.AndroidJUnit4
++import androidx.test.platform.app.InstrumentationRegistry
++import com.google.mediapipe.framework.image.BitmapImageBuilder
++import com.google.mediapipe.tasks.core.BaseOptions
++import com.google.mediapipe.tasks.vision.core.RunningMode
++import com.google.mediapipe.tasks.vision.objectdetector.ObjectDetector
++import java.nio.ByteBuffer
++import java.util.concurrent.CountDownLatch
++import java.util.concurrent.TimeUnit
++import java.util.concurrent.atomic.AtomicReference
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++
++@RunWith(AndroidJUnit4::class)
++class OrayaObjectDetectorTest {
++  @Test
++  fun bundledLite0RunsRealOfflineInferenceAndReturnsCocoBoxes() {
++    val context = ApplicationProvider.getApplicationContext<Context>()
++    val bitmap = InstrumentationRegistry.getInstrumentation().context.assets
++      .open(TEST_IMAGE)
++      .use(BitmapFactory::decodeStream)
++    val detector = ObjectDetector.createFromOptions(
++      context,
++      ObjectDetector.ObjectDetectorOptions.builder()
++        .setBaseOptions(BaseOptions.builder().setModelAssetPath(EnvironmentalObjectAnalyzer.MODEL_ASSET).build())
++        .setRunningMode(RunningMode.IMAGE)
++        .setMaxResults(12)
++        .setScoreThreshold(0.32f)
++        .build()
++    )
++    try {
++      val image = BitmapImageBuilder(bitmap).build()
++      try {
++        val started = System.nanoTime()
++        val detections = detector.detect(image).detections()
++        val elapsedMs = (System.nanoTime() - started) / 1_000_000.0
++        val labels = detections.mapNotNull { it.categories().firstOrNull()?.categoryName() }
++        Log.i(TAG, "Actual bundled EfficientDet Lite0 inference: ${elapsedMs}ms; labels=$labels")
++        assertFalse("The test fixture should produce detections", detections.isEmpty())
++        assertTrue("Expected COCO bottle recognition; got $labels", labels.contains("bottle"))
++        assertTrue("Expected COCO dining table recognition; got $labels", labels.contains("dining table"))
++        detections.forEach { detection ->
++          val category = detection.categories().first()
++          val box = detection.boundingBox()
++          assertTrue("Confidence must be normalized", category.score() in 0f..1f)
++          assertTrue("Bounding box must have positive width", box.width() > 0f)
++          assertTrue("Bounding box must have positive height", box.height() > 0f)
++          assertNotNull("COCO class label is required", category.categoryName())
++        }
++      } finally {
++        image.close()
++      }
++    } finally {
++      detector.close()
++      bitmap.recycle()
++    }
++  }
++
++  @Test
++  fun cameraXImageProxyFrameFlowsThroughProductionAnalyzerIntoModel() {
++    val context = ApplicationProvider.getApplicationContext<Context>()
++    val jpeg = InstrumentationRegistry.getInstrumentation().context.assets
++      .open(TEST_IMAGE).use { it.readBytes() }
++    val decoded = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
++    assertNotNull("Fixture JPEG must decode", decoded)
++    val frame = JpegImageProxy(jpeg, decoded.width, decoded.height)
++    decoded.recycle()
++
++    val result = AtomicReference<expo.modules.camera.common.EnvironmentalObjectsEvent?>()
++    val error = AtomicReference<String?>()
++    val latch = CountDownLatch(1)
++    val analyzer = EnvironmentalObjectAnalyzer(
++      context,
++      emptyList(),
++      false,
++      { event -> result.set(event); latch.countDown() },
++      { message -> error.set(message); latch.countDown() },
++      { }
++    )
++    try {
++      val started = System.nanoTime()
++      analyzer.analyze(frame)
++      assertTrue("CameraX frame did not reach the on-device model", latch.await(20, TimeUnit.SECONDS))
++      assertTrue("ImageProxy should be closed after analyzer finishes", frame.wasClosed)
++      assertTrue("Analyzer reported an error: ${error.get()}", error.get() == null)
++      val event = result.get()
++      assertNotNull("Analyzer must publish the frame's detections", event)
++      val labels = event!!.detections.map { it.label }
++      val endToEndMs = (System.nanoTime() - started) / 1_000_000.0
++      Log.i(TAG, "CameraX ImageProxy -> production analyzer -> Lite0: ${endToEndMs}ms; labels=$labels")
++      assertTrue("Expected bottle from camera frame; got $labels", labels.contains("bottle"))
++      assertTrue("Expected table from camera frame; got $labels", labels.contains("dining table"))
++      assertTrue("Frame dimensions are returned", event.frameWidth == frame.width && event.frameHeight == frame.height)
++      event.detections.forEach { detection ->
++        assertTrue(detection.confidence in 0f..1f)
++        assertTrue(detection.left in 0f..1f && detection.top in 0f..1f)
++        assertTrue(detection.right in detection.left..1f && detection.bottom in detection.top..1f)
++      }
++    } finally {
++      analyzer.close()
++    }
++  }
++
++  private class JpegImageProxy(
++    private val jpeg: ByteArray,
++    private val frameWidth: Int,
++    private val frameHeight: Int
++  ) : ImageProxy {
++    @Volatile var wasClosed = false
++      private set
++    private var crop = Rect(0, 0, frameWidth, frameHeight)
++    private val plane = object : ImageProxy.PlaneProxy {
++      override fun getRowStride() = frameWidth
++      override fun getPixelStride() = 1
++      override fun getBuffer(): ByteBuffer = ByteBuffer.wrap(jpeg)
++    }
++    private val info = object : ImageInfo {
++      override fun getTagBundle() = TagBundle.emptyBundle()
++      override fun getTimestamp() = System.nanoTime()
++      override fun getRotationDegrees() = 0
++      override fun populateExifData(builder: ExifData.Builder) = Unit
++    }
++
++    override fun getFormat() = ImageFormat.JPEG
++    override fun getWidth() = frameWidth
++    override fun getHeight() = frameHeight
++    override fun getPlanes() = arrayOf(plane)
++    override fun getImageInfo() = info
++    override fun getImage(): Image? = null
++    override fun getCropRect() = Rect(crop)
++    override fun setCropRect(rect: Rect?) { if (rect != null) crop = Rect(rect) }
++    override fun close() { wasClosed = true }
++  }
++
++  companion object {
++    private const val TEST_IMAGE = "test_image.jpg"
++    private const val TAG = "OrayaObjectDetectorTest"
++  }
++}
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt
+index 62a1808..a896be3 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt
+@@ -60,7 +60,9 @@ val cameraEvents = arrayOf(
+   "onFaceDetectionError",
+   "onPictureSaved",
+   "onAvailableLensesChanged",
+-  "onRecordingProgress"
++  "onRecordingProgress",
++  "onEnvironmentalObjects",
++  "onEnvironmentalAwarenessError"
+ )
+ 
+ val cameraPermissions = if (VRUtilities.isQuest()) {
+@@ -420,6 +422,10 @@ class CameraViewModule : Module() {
+         }
+       }
+ 
++      Prop("environmentalAwarenessEnabled") { view, enabled: Boolean? ->
++        view.setEnvironmentalAwarenessEnabled(enabled ?: false)
++      }
++
+       Prop("pictureSize") { view, pictureSize: String? ->
+         pictureSize?.let {
+           if (view.pictureSize != it) {
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
+index a676d64..44bf58b 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
+@@ -49,9 +49,12 @@ import androidx.camera.view.PreviewView
+ import androidx.core.app.ActivityCompat
+ import androidx.core.content.ContextCompat
+ import expo.modules.camera.analyzers.BarcodeAnalyzer
++import expo.modules.camera.analyzers.EnvironmentalObjectAnalyzer
+ import expo.modules.camera.analyzers.toByteArray
+ import expo.modules.camera.common.BarcodeScannedEvent
+ import expo.modules.camera.common.CameraMountErrorEvent
++import expo.modules.camera.common.EnvironmentalAwarenessErrorEvent
++import expo.modules.camera.common.EnvironmentalObjectsEvent
+ import expo.modules.camera.common.PictureSavedEvent
+ import expo.modules.camera.common.RecordingProgressEvent
+ import expo.modules.camera.records.BarcodeSettings
+@@ -129,6 +132,8 @@ class ExpoCameraView(
+   private var imageCaptureUseCase: ImageCapture? = null
+   private var imageAnalysisUseCase: ImageAnalysis? = null
+   private var barcodeAnalyzer: BarcodeAnalyzer? = null
++  private var environmentalObjectAnalyzer: EnvironmentalObjectAnalyzer? = null
++  private var environmentalAnalysisExecutor: java.util.concurrent.ExecutorService? = null
+   private var recorder: Recorder? = null
+   private var barcodeFormats: List<BarcodeType> = emptyList()
+   private var glSurfaceTexture: SurfaceTexture? = null
+@@ -228,6 +233,8 @@ class ExpoCameraView(
+ 
+   private val onCameraReady by EventDispatcher<Unit>()
+   private val onMountError by EventDispatcher<CameraMountErrorEvent>()
++  private val onEnvironmentalObjects by EventDispatcher<EnvironmentalObjectsEvent>()
++  private val onEnvironmentalAwarenessError by EventDispatcher<EnvironmentalAwarenessErrorEvent>()
+   private val onBarcodeScanned by EventDispatcher<BarcodeScannedEvent>(
+     /**
+      * We want every distinct barcode to be reported to the JS listener.
+@@ -251,6 +258,7 @@ class ExpoCameraView(
+ 
+   // Scanning-related properties
+   private var shouldScanBarcodes = false
++  private var environmentalAwarenessEnabled = false
+ 
+   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+     measureChild(previewView, widthMeasureSpec, heightMeasureSpec)
+@@ -531,7 +539,7 @@ class ExpoCameraView(
+       .firstOrNull()
+     val videoCapture = createVideoCapture(selectedCameraInfo)
+     releaseBarcodeAnalyzer()
+-    imageAnalysisUseCase = if (shouldScanBarcodes) {
++    imageAnalysisUseCase = if (shouldScanBarcodes || environmentalAwarenessEnabled) {
+       createImageAnalyzer()
+     } else {
+       null
+@@ -561,33 +569,65 @@ class ExpoCameraView(
+     this.cameraProvider = cameraProvider
+   }
+ 
+-  private fun createImageAnalyzer(): ImageAnalysis =
+-    ImageAnalysis.Builder()
++  private fun createImageAnalyzer(): ImageAnalysis {
++    val analyzer = ImageAnalysis.Builder()
+       .setResolutionSelector(
+         ResolutionSelector.Builder()
+-          .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
++          .setResolutionStrategy(
++            ResolutionStrategy(
++              Size(640, 480),
++              ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER
++            )
++          )
+           .build()
+       )
+       .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+       .build()
+-      .also { analyzer ->
+-        if (shouldScanBarcodes && CameraUtils.isMLKitBarcodeScannerAvailable()) {
+-          try {
+-            barcodeAnalyzer = BarcodeAnalyzer(barcodeFormats) {
+-              onBarcodeScanned(it)
+-            }.also {
+-              analyzer.setAnalyzer(ContextCompat.getMainExecutor(context), it)
+-            }
+-          } catch (e: Exception) {
+-            Log.e(CameraViewModule.TAG, "Failed to initialize BarcodeAnalyzer: ${e.message}")
+-          }
++    if (environmentalAwarenessEnabled) {
++      try {
++        environmentalAnalysisExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
++          Thread(runnable, "oraya-environmental-detection").apply { priority = Thread.NORM_PRIORITY - 1 }
+         }
++        environmentalObjectAnalyzer = EnvironmentalObjectAnalyzer(
++          context,
++          barcodeFormats,
++          shouldScanBarcodes && CameraUtils.isMLKitBarcodeScannerAvailable(),
++          { event -> onEnvironmentalObjects(event) },
++          { message -> onEnvironmentalAwarenessError(EnvironmentalAwarenessErrorEvent(message)) },
++          { result -> ContextCompat.getMainExecutor(context).execute { onBarcodeScanned(result) } }
++        )
++        analyzer.setAnalyzer(environmentalAnalysisExecutor!!, environmentalObjectAnalyzer!!)
++      } catch (e: Exception) {
++        environmentalObjectAnalyzer?.close()
++        environmentalObjectAnalyzer = null
++        environmentalAnalysisExecutor?.shutdownNow()
++        environmentalAnalysisExecutor = null
++        Log.e(CameraViewModule.TAG, "Failed to initialize on-device object detector", e)
++        onEnvironmentalAwarenessError(
++          EnvironmentalAwarenessErrorEvent("On-device object detection could not start. Camera capture remains available.")
++        )
++      }
++    }
++    if (environmentalObjectAnalyzer == null && shouldScanBarcodes && CameraUtils.isMLKitBarcodeScannerAvailable()) {
++      try {
++        barcodeAnalyzer = BarcodeAnalyzer(barcodeFormats) {
++          ContextCompat.getMainExecutor(context).execute { onBarcodeScanned(it) }
++        }.also { analyzer.setAnalyzer(ContextCompat.getMainExecutor(context), it) }
++      } catch (e: Exception) {
++        Log.e(CameraViewModule.TAG, "Failed to initialize BarcodeAnalyzer: ${e.message}")
+       }
++    }
++    return analyzer
++  }
+ 
+   private fun releaseBarcodeAnalyzer() {
+     imageAnalysisUseCase?.clearAnalyzer()
++    environmentalObjectAnalyzer?.close()
++    environmentalObjectAnalyzer = null
+     barcodeAnalyzer?.close()
+     barcodeAnalyzer = null
++    environmentalAnalysisExecutor?.shutdownNow()
++    environmentalAnalysisExecutor = null
+   }
+ 
+   private fun buildResolutionSelector(): ResolutionSelector {
+@@ -725,6 +765,13 @@ class ExpoCameraView(
+     shouldCreateCamera = true
+   }
+ 
++  fun setEnvironmentalAwarenessEnabled(enabled: Boolean) {
++    if (environmentalAwarenessEnabled != enabled) {
++      environmentalAwarenessEnabled = enabled
++      shouldCreateCamera = true
++    }
++  }
++
+   fun setBarcodeScannerSettings(settings: BarcodeSettings?) {
+     barcodeFormats = settings?.barcodeTypes ?: emptyList()
+   }
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/EnvironmentalObjectAnalyzer.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/EnvironmentalObjectAnalyzer.kt
+new file mode 100644
+index 0000000..a75c4a3
+--- /dev/null
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/analyzers/EnvironmentalObjectAnalyzer.kt
+@@ -0,0 +1,141 @@
++package expo.modules.camera.analyzers
++
++import android.content.Context
++import android.graphics.Bitmap
++import android.graphics.Matrix
++import android.os.SystemClock
++import android.util.Log
++import androidx.camera.core.ImageAnalysis
++import androidx.camera.core.ImageProxy
++import com.google.mediapipe.framework.image.BitmapImageBuilder
++import com.google.mediapipe.tasks.core.BaseOptions
++import com.google.mediapipe.tasks.vision.core.RunningMode
++import com.google.mediapipe.tasks.vision.objectdetector.ObjectDetector
++import expo.modules.camera.common.EnvironmentalObjectRecord
++import expo.modules.camera.common.EnvironmentalObjectsEvent
++import expo.modules.camera.records.BarcodeType
++import expo.modules.camera.utils.BarCodeScannerResult
++import java.io.Closeable
++
++/** Runs the bundled COCO model on CameraX frames and preserves Expo's barcode path. */
++class EnvironmentalObjectAnalyzer(
++  context: Context,
++  barcodeFormats: List<BarcodeType>,
++  enableBarcodeScanning: Boolean,
++  private val onDetections: (EnvironmentalObjectsEvent) -> Unit,
++  private val onError: (String) -> Unit,
++  private val onBarcode: (BarCodeScannerResult) -> Unit
++) : ImageAnalysis.Analyzer, Closeable {
++  private val detector: ObjectDetector
++  private val barcodeAnalyzer: BarcodeAnalyzer?
++  private var lastInferenceAt = 0L
++  private var errorReported = false
++
++  init {
++    val baseOptions = BaseOptions.builder()
++      .setModelAssetPath(MODEL_ASSET)
++      .build()
++    val options = ObjectDetector.ObjectDetectorOptions.builder()
++      .setBaseOptions(baseOptions)
++      .setRunningMode(RunningMode.IMAGE)
++      .setMaxResults(MAX_RESULTS)
++      .setScoreThreshold(MIN_SCORE)
++      .build()
++    detector = ObjectDetector.createFromOptions(context, options)
++    barcodeAnalyzer = if (enableBarcodeScanning) BarcodeAnalyzer(barcodeFormats, onBarcode) else null
++  }
++
++  override fun analyze(imageProxy: ImageProxy) {
++    val startedAt = SystemClock.elapsedRealtime()
++    var sourceBitmap: Bitmap? = null
++    var rotatedBitmap: Bitmap? = null
++    var transferredToBarcodeScanner = false
++    try {
++      if (startedAt - lastInferenceAt < MIN_INTERVAL_MS) return
++      lastInferenceAt = startedAt
++
++      sourceBitmap = imageProxy.toBitmap()
++      val rotation = imageProxy.imageInfo.rotationDegrees
++      val image = if (rotation == 0) {
++        sourceBitmap
++      } else {
++        val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
++        Bitmap.createBitmap(sourceBitmap, 0, 0, sourceBitmap.width, sourceBitmap.height, matrix, true)
++          .also { rotatedBitmap = it }
++      }
++
++      val mpImage = BitmapImageBuilder(image).build()
++      try {
++        val result = detector.detect(mpImage)
++        val imageWidth = image.width.toFloat().coerceAtLeast(1f)
++        val imageHeight = image.height.toFloat().coerceAtLeast(1f)
++        val records = result.detections().mapNotNull { detection ->
++          val category = detection.categories().maxByOrNull { it.score() } ?: return@mapNotNull null
++          val bounds = detection.boundingBox()
++          val left = (bounds.left / imageWidth).coerceIn(0f, 1f)
++          val top = (bounds.top / imageHeight).coerceIn(0f, 1f)
++          val right = (bounds.right / imageWidth).coerceIn(left, 1f)
++          val bottom = (bounds.bottom / imageHeight).coerceIn(top, 1f)
++          val centerX = (left + right) / 2f
++          val centerY = (top + bottom) / 2f
++          EnvironmentalObjectRecord(
++            label = category.categoryName().ifBlank { "object" },
++            confidence = category.score(),
++            left = left,
++            top = top,
++            right = right,
++            bottom = bottom,
++            horizontalPosition = when {
++              centerX < 0.34f -> "left"
++              centerX > 0.66f -> "right"
++              else -> "center"
++            },
++            verticalPosition = when {
++              centerY < 0.34f -> "upper"
++              centerY > 0.66f -> "lower"
++              else -> "middle"
++            }
++          )
++        }
++        onDetections(
++          EnvironmentalObjectsEvent(
++            detections = records,
++            frameWidth = image.width,
++            frameHeight = image.height,
++            inferenceMs = (SystemClock.elapsedRealtime() - startedAt).toDouble()
++          )
++        )
++        errorReported = false
++      } finally {
++        mpImage.close()
++      }
++    } catch (error: Exception) {
++      Log.e(TAG, "On-device environmental inference failed", error)
++      if (!errorReported) {
++        errorReported = true
++        onError("On-device object detection is unavailable. Stop and restart Environmental Awareness.")
++      }
++    } finally {
++      if (rotatedBitmap != null && rotatedBitmap !== sourceBitmap && !rotatedBitmap.isRecycled) rotatedBitmap.recycle()
++      if (sourceBitmap != null && !sourceBitmap.isRecycled) sourceBitmap.recycle()
++      if (barcodeAnalyzer != null) {
++        transferredToBarcodeScanner = true
++        barcodeAnalyzer.analyze(imageProxy)
++      }
++      if (!transferredToBarcodeScanner) imageProxy.close()
++    }
++  }
++
++  override fun close() {
++    try { detector.close() } catch (_: Exception) { }
++    try { barcodeAnalyzer?.close() } catch (_: Exception) { }
++  }
++
++  companion object {
++    const val MODEL_ASSET = "oraya_efficientdet_lite0.tflite"
++    private const val TAG = "OrayaObjectDetector"
++    private const val MIN_SCORE = 0.32f
++    private const val MAX_RESULTS = 12
++    private const val MIN_INTERVAL_MS = 350L
++  }
++}
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/common/EnvironmentalObjectEvents.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/common/EnvironmentalObjectEvents.kt
+new file mode 100644
+index 0000000..091f685
+--- /dev/null
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/common/EnvironmentalObjectEvents.kt
+@@ -0,0 +1,30 @@
++package expo.modules.camera.common
++
++import expo.modules.kotlin.records.Field
++import expo.modules.kotlin.records.Record
++import expo.modules.kotlin.types.OptimizedRecord
++
++@OptimizedRecord
++data class EnvironmentalObjectRecord(
++  @Field val label: String,
++  @Field val confidence: Float,
++  @Field val left: Float,
++  @Field val top: Float,
++  @Field val right: Float,
++  @Field val bottom: Float,
++  @Field val horizontalPosition: String,
++  @Field val verticalPosition: String
++) : Record
++
++@OptimizedRecord
++data class EnvironmentalObjectsEvent(
++  @Field val detections: List<EnvironmentalObjectRecord>,
++  @Field val frameWidth: Int,
++  @Field val frameHeight: Int,
++  @Field val inferenceMs: Double
++) : Record
++
++@OptimizedRecord
++data class EnvironmentalAwarenessErrorEvent(
++  @Field val message: String
++) : Record
+diff --git a/node_modules/expo-camera/build/Camera.types.d.ts b/node_modules/expo-camera/build/Camera.types.d.ts
+index 0be9079..ca4d5cf 100644
+--- a/node_modules/expo-camera/build/Camera.types.d.ts
++++ b/node_modules/expo-camera/build/Camera.types.d.ts
+@@ -359,6 +359,23 @@ export type BarcodeScanningResult = {
+     extra?: AndroidBarcode;
+ };
+ export type ScanningResult = Omit<BarcodeScanningResult, 'bounds' | 'cornerPoints'>;
++/** On-device object result. Coordinates are normalized to the upright camera frame. */
++export type EnvironmentalObjectDetection = {
++    label: string;
++    confidence: number;
++    left: number;
++    top: number;
++    right: number;
++    bottom: number;
++    horizontalPosition: 'left' | 'center' | 'right';
++    verticalPosition: 'upper' | 'middle' | 'lower';
++};
++export type EnvironmentalObjectsDetectedEvent = {
++    detections: EnvironmentalObjectDetection[];
++    frameWidth: number;
++    frameHeight: number;
++    inferenceMs: number;
++};
+ export type CameraViewProps = ViewProps & {
+     /**
+      * Camera facing. Use one of `CameraType`. When `front`, use the front-facing camera.
+@@ -477,6 +494,12 @@ export type CameraViewProps = ViewProps & {
+      * ```
+      */
+     barcodeScannerSettings?: BarcodeSettings;
++  /** Enables the bundled Android-only on-device object detector. */
++  environmentalAwarenessEnabled?: boolean;
++  /** Called for each analyzed frame while environmental awareness is enabled. */
++  onEnvironmentalObjectsDetected?: (event: EnvironmentalObjectsDetectedEvent) => void;
++  /** Called if the Android object detector cannot initialize or process a frame. */
++  onEnvironmentalAwarenessError?: (event: { message: string }) => void;
+     /**
+      * A URL for an image to be shown while the camera is loading.
+      * @platform web
+@@ -570,6 +593,8 @@ export type CameraNativeProps = {
+     onResponsiveOrientationChanged?: ResponsiveOrientationChangedListener;
+     onAvailableLensesChanged?: AvailableLensesChangedListener;
+     onRecordingProgress?: RecordingProgressListener;
++  onEnvironmentalObjects?: (event: { nativeEvent: EnvironmentalObjectsDetectedEvent }) => void;
++  onEnvironmentalAwarenessError?: (event: { nativeEvent: { message: string } }) => void;
+     facing?: string;
+     flashMode?: string;
+     enableTorch?: boolean;
+@@ -580,6 +605,7 @@ export type CameraNativeProps = {
+     ratio?: CameraRatio;
+     barcodeScannerSettings?: BarcodeSettings;
+     barcodeScannerEnabled?: boolean;
++  environmentalAwarenessEnabled?: boolean;
+     poster?: string;
+     responsiveOrientationWhenOrientationLocked?: boolean;
+ };
+diff --git a/node_modules/expo-camera/build/CameraView.js b/node_modules/expo-camera/build/CameraView.js
+index f00bbe0..d99fc21 100644
+--- a/node_modules/expo-camera/build/CameraView.js
++++ b/node_modules/expo-camera/build/CameraView.js
+@@ -240,6 +240,12 @@ export default class CameraView extends Component {
+             maxDuration: maxDuration ?? undefined
+         });
+     };
++    _onEnvironmentalObjectsDetected = ({ nativeEvent })=>{
++        this.props.onEnvironmentalObjectsDetected?.(nativeEvent);
++    };
++    _onEnvironmentalAwarenessError = ({ nativeEvent })=>{
++        this.props.onEnvironmentalAwarenessError?.(nativeEvent);
++    };
+     _onObjectDetected = (callback)=>({ nativeEvent })=>{
+             const { type } = nativeEvent;
+             if (this._lastEvents[type] && this._lastEventsTimes[type] && JSON.stringify(nativeEvent) === this._lastEvents[type] && new Date().getTime() - this._lastEventsTimes[type].getTime() < EventThrottleMs) {
+@@ -253,6 +259,11 @@ export default class CameraView extends Component {
+         };
+     render() {
+         const nativeProps = ensureNativeProps(this.props);
++        delete nativeProps.onEnvironmentalObjectsDetected;
++        delete nativeProps.onEnvironmentalAwarenessError;
++        if (Platform.OS !== 'android') {
++            delete nativeProps.environmentalAwarenessEnabled;
++        }
+         const onBarcodeScanned = this.props.onBarcodeScanned ? this._onObjectDetected(this.props.onBarcodeScanned) : undefined;
+         // @ts-expect-error
+         if (nativeProps.children && !loggedRenderingChildrenWarning) {
+@@ -268,7 +279,9 @@ export default class CameraView extends Component {
+             onAvailableLensesChanged: this._onAvailableLensesChanged,
+             onPictureSaved: _onPictureSaved,
+             onResponsiveOrientationChanged: this._onResponsiveOrientationChanged,
+-            onRecordingProgress: this._onRecordingProgress
++            onRecordingProgress: this._onRecordingProgress,
++            onEnvironmentalObjects: Platform.OS === 'android' && this.props.environmentalAwarenessEnabled ? this._onEnvironmentalObjectsDetected : undefined,
++            onEnvironmentalAwarenessError: Platform.OS === 'android' && this.props.environmentalAwarenessEnabled ? this._onEnvironmentalAwarenessError : undefined
+         });
+     }
+ }
+diff --git a/node_modules/expo-camera/src/Camera.types.ts b/node_modules/expo-camera/src/Camera.types.ts
+index 0345aec..2bec37a 100644
+--- a/node_modules/expo-camera/src/Camera.types.ts
++++ b/node_modules/expo-camera/src/Camera.types.ts
+@@ -394,6 +394,25 @@ export type BarcodeScanningResult = {
+ 
+ export type ScanningResult = Omit<BarcodeScanningResult, 'bounds' | 'cornerPoints'>;
+ 
++/** On-device object result. Coordinates are normalized to the upright camera frame. */
++export type EnvironmentalObjectDetection = {
++  label: string;
++  confidence: number;
++  left: number;
++  top: number;
++  right: number;
++  bottom: number;
++  horizontalPosition: 'left' | 'center' | 'right';
++  verticalPosition: 'upper' | 'middle' | 'lower';
++};
++
++export type EnvironmentalObjectsDetectedEvent = {
++  detections: EnvironmentalObjectDetection[];
++  frameWidth: number;
++  frameHeight: number;
++  inferenceMs: number;
++};
++
+ // @needsAudit
+ export type CameraViewProps = ViewProps & {
+   /**
+@@ -513,6 +532,12 @@ export type CameraViewProps = ViewProps & {
+    * ```
+    */
+   barcodeScannerSettings?: BarcodeSettings;
++  /** Enables the bundled Android-only on-device object detector. */
++  environmentalAwarenessEnabled?: boolean;
++  /** Called for each analyzed frame while environmental awareness is enabled. */
++  onEnvironmentalObjectsDetected?: (event: EnvironmentalObjectsDetectedEvent) => void;
++  /** Called if the Android object detector cannot initialize or process a frame. */
++  onEnvironmentalAwarenessError?: (event: { message: string }) => void;
+   /**
+    * A URL for an image to be shown while the camera is loading.
+    * @platform web
+@@ -604,6 +629,8 @@ export type CameraNativeProps = {
+   onResponsiveOrientationChanged?: ResponsiveOrientationChangedListener;
+   onAvailableLensesChanged?: AvailableLensesChangedListener;
+   onRecordingProgress?: RecordingProgressListener;
++  onEnvironmentalObjects?: (event: { nativeEvent: EnvironmentalObjectsDetectedEvent }) => void;
++  onEnvironmentalAwarenessError?: (event: { nativeEvent: { message: string } }) => void;
+   facing?: string;
+   flashMode?: string;
+   enableTorch?: boolean;
+@@ -614,6 +641,7 @@ export type CameraNativeProps = {
+   ratio?: CameraRatio;
+   barcodeScannerSettings?: BarcodeSettings;
+   barcodeScannerEnabled?: boolean;
++  environmentalAwarenessEnabled?: boolean;
+   poster?: string;
+   responsiveOrientationWhenOrientationLocked?: boolean;
+ };
+diff --git a/node_modules/expo-camera/src/CameraView.tsx b/node_modules/expo-camera/src/CameraView.tsx
+index a96c4aa..0120995 100644
+--- a/node_modules/expo-camera/src/CameraView.tsx
++++ b/node_modules/expo-camera/src/CameraView.tsx
+@@ -361,6 +361,14 @@ export default class CameraView extends Component<CameraViewProps> {
+     this.props.onRecordingProgress?.({ duration, fileSize, maxDuration: maxDuration ?? undefined });
+   };
+ 
++  _onEnvironmentalObjectsDetected = ({ nativeEvent }: { nativeEvent: any }) => {
++    this.props.onEnvironmentalObjectsDetected?.(nativeEvent);
++  };
++
++  _onEnvironmentalAwarenessError = ({ nativeEvent }: { nativeEvent: { message: string } }) => {
++    this.props.onEnvironmentalAwarenessError?.(nativeEvent);
++  };
++
+   _onObjectDetected =
+     (callback?: Function) =>
+     ({ nativeEvent }: { nativeEvent: any }) => {
+@@ -383,6 +391,11 @@ export default class CameraView extends Component<CameraViewProps> {
+ 
+   render() {
+     const nativeProps = ensureNativeProps(this.props);
++    delete nativeProps.onEnvironmentalObjectsDetected;
++    delete nativeProps.onEnvironmentalAwarenessError;
++    if (Platform.OS !== 'android') {
++      delete nativeProps.environmentalAwarenessEnabled;
++    }
+     const onBarcodeScanned = this.props.onBarcodeScanned
+       ? this._onObjectDetected(this.props.onBarcodeScanned)
+       : undefined;
+@@ -406,6 +419,16 @@ export default class CameraView extends Component<CameraViewProps> {
+         onPictureSaved={_onPictureSaved}
+         onResponsiveOrientationChanged={this._onResponsiveOrientationChanged}
+         onRecordingProgress={this._onRecordingProgress}
++        onEnvironmentalObjects={
++          Platform.OS === 'android' && this.props.environmentalAwarenessEnabled
++            ? this._onEnvironmentalObjectsDetected
++            : undefined
++        }
++        onEnvironmentalAwarenessError={
++          Platform.OS === 'android' && this.props.environmentalAwarenessEnabled
++            ? this._onEnvironmentalAwarenessError
++            : undefined
++        }
+       />
+     );
+   }

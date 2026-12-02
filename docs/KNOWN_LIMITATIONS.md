@@ -1,0 +1,16 @@
+# Known limitations
+
+- **Obstacle check is a one-photo Gemini description:** It can miss or misdescribe objects, requires the backend, internet and explicit Gemini permission, and does not monitor continuously or estimate distance. It is not a validated navigation, obstacle-avoidance, road-crossing or hazard-warning system; do not use it while walking or to decide whether an area is clear.
+- **Physical accessibility not established:** Android TalkBack and iOS VoiceOver have not been verified in this final run. No blind-participant independent-task evaluation is recorded. Sighted use and accessibility-tree checks are not substitutes.
+- **iPhone hardware is unverified:** No physical iPhone/Safari/VoiceOver test was performed. Windows cannot locally produce an Xcode build; EAS still requires signing and device installation.
+- **OCR accuracy is unscored:** Local OCR integration was exercised with synthetic known images/text, but there is no representative fixed bilingual document corpus or accuracy estimate.
+- **AI grounding is only partially validated:** Adapter/provider tests use doubles. No current real Gemini image-answer or historical answer request was run. A historical answer must cite actual selected stored text; general object/location history is not supported unless present in saved evidence.
+- **Live database state/closeout remains unresolved:** Previous handoff reports describe isolated real-MySQL component checks, but cleanup/source-preservation verification remains unconfirmed and pending migrations/operations require private review. This run did not connect to MySQL or modify data.
+- **Deployment not launched:** Compose/Docker runtime, hosted migration, DNS/TLS, remote phone connection and operating controls remain to be exercised on a Linux host. Docker/Podman were unavailable here.
+- **Voice recognition varies:** Recognition service, microphone permissions, language availability, speech voices and network behavior depend on OS/provider. Automated tests mock audio services.
+- **Camera guidance is not physically validated:** Local image-quality rules and automated fixtures do not prove reliable aiming/directional guidance across devices, lighting, print sizes or users.
+- **Network and lifecycle limits:** Gemini, hosted memory and backend semantic functions require network/backend availability. Browser/background camera and microphone lifetimes are OS controlled. Public TURN is not included for cross-network WebRTC.
+- **Single-instance auth:** Pairing code is a bearer secret, not a multi-user account system. Do not onboard multiple users to one shared service.
+- **Privacy at rest:** Backend storage and volumes require host protection; application-level encryption at rest is not implemented. External requests cannot be recalled after transmission.
+- **Unresolved provider fixture:** The final Gemini browser fixture currently fails after the request path with a cancellation/network message. OpenAI fixture retest was not completed after its expectation correction. These are unclosed automated failures, not real provider integration tests.
+- **Runtime version:** The mobile checks passed using Node 20.17, but Expo reports its supported minimum is Node 22.13. Use the documented minimum for repeatable development/builds.

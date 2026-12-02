@@ -1,0 +1,12 @@
+services:
+  backend:
+    environment:
+      ORAYA_ALLOWED_HOSTS: localhost,localhost:8443,localhost:8080,127.0.0.1:8080
+  proxy:
+    environment:
+      ORAYA_DOMAIN: localhost
+    volumes:
+      - ./Caddyfile.local:/etc/caddy/Caddyfile:ro
+    ports:
+      - "127.0.0.1:8443:443"
+      - "127.0.0.1:8443:443/udp"

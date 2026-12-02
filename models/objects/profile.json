@@ -1,0 +1,24 @@
+{
+  "sha256": "e952cddc6725154ec89c8e961b2c546c7d3161cb1a466a2922bd608acd0cf69c",
+  "bytes": 10993969,
+  "size": 384,
+  "output": "output0",
+  "rawScoreFloor": 0.1,
+  "labels": [
+    "door",
+    "chair",
+    "dining table",
+    "tv",
+    "person",
+    "couch",
+    "bed",
+    "bottle",
+    "backpack",
+    "stairs",
+    "cabinet",
+    "desk",
+    "trash bin",
+    "computer monitor",
+    "window"
+  ]
+}

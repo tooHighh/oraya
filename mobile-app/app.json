@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "Oraya",
+    "slug": "oraya",
+    "version": "1.0.1",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.oraya.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Oraya uses the camera only when you choose Read text, Check for visible obstacles, Describe surroundings, or Ask a question."
+      }
+    },
+    "android": {
+      "package": "com.oraya.mobile",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "./plugins/withAndroidDebugUserCa",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Oraya uses the camera only when you choose Read text, Check for visible obstacles, Describe surroundings, or Ask a question.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-ocr-kit",
+        {
+          "cameraPermission": "Oraya uses the camera only when you choose Read text, Check for visible obstacles, Describe surroundings, or Ask a question."
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Oraya uses the microphone for local wake phrase detection while this app is open after you grant permission. Wake audio is not sent or recorded.",
+          "speechRecognitionPermission": "Oraya uses speech recognition after a push-to-talk session or after the local Hey Oraya wake phrase is detected. The phone speech service may use the network."
+        }
+      ]
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

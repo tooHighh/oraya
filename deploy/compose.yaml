@@ -1,0 +1,113 @@
+services:
+  db:
+    image: ${ORAYA_MYSQL_IMAGE:-mysql:8.4}
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-oraya}
+      MYSQL_USER: ${MYSQL_USER:-oraya_app}
+      MYSQL_PASSWORD_FILE: /run/secrets/db_app_password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+    secrets:
+      - db_app_password
+      - db_root_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--protocol=tcp", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    mem_limit: 2g
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        PYTHON_IMAGE: ${ORAYA_PYTHON_IMAGE:-python:3.12-slim-bookworm}
+    restart: unless-stopped
+    environment:
+      ORAYA_ALLOWED_HOSTS: ${ORAYA_ALLOWED_HOSTS:-localhost,localhost:8080,127.0.0.1:8080}
+      ORAYA_ENABLE_LIVE_MEMORY: "1"
+      ORAYA_DB_HOST: db
+      ORAYA_DB_PORT: "3306"
+      ORAYA_DB_USER: ${MYSQL_USER:-oraya_app}
+      ORAYA_DB_NAME: ${MYSQL_DATABASE:-oraya}
+      ORAYA_DB_PASSWORD_FILE: /run/secrets/db_app_password
+      ORAYA_MEMORY_RETENTION_HOURS: ${ORAYA_MEMORY_RETENTION_HOURS:-24}
+      ORAYA_GEMINI_ENABLED: ${ORAYA_GEMINI_ENABLED:-0}
+      ORAYA_GEMINI_API_KEY_FILE: /run/secrets/gemini_api_key
+      ORAYA_GEMINI_MODEL: ${ORAYA_GEMINI_MODEL:-gemini-3.5-flash-lite}
+    secrets:
+      - room_token
+      - db_app_password
+      - gemini_api_key
+    tmpfs:
+      - /run/oraya-secrets:mode=0755
+    volumes:
+      - memory_images:/app/live-demo/data/live_memory
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - edge
+      - database
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "python", "/app/deploy/healthcheck.py"]
+      interval: 30s
+      timeout: 4s
+      start_period: 90s
+      retries: 3
+    mem_limit: 5g
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  proxy:
+    image: ${ORAYA_CADDY_IMAGE:-caddy:2}
+    profiles: [edge]
+    restart: unless-stopped
+    environment:
+      ORAYA_DOMAIN: ${ORAYA_DOMAIN:-localhost}
+      CADDY_EMAIL: ${CADDY_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - edge
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+networks:
+  edge: {}
+  database:
+    internal: true
+
+volumes:
+  mysql_data: {}
+  memory_images: {}
+  caddy_data: {}
+  caddy_config: {}
+
+secrets:
+  room_token:
+    file: ./secrets/room_token
+  db_app_password:
+    file: ./secrets/db_app_password
+  db_root_password:
+    file: ./secrets/db_root_password
+  gemini_api_key:
+    file: ./secrets/gemini_api_key

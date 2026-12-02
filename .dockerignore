@@ -1,0 +1,20 @@
+# Never send local environments, certificates, user data or backups to the image builder.
+.venv/
+.venv-ocr/
+.venv-embed/
+**/__pycache__/
+**/*.py[cod]
+.git/
+private-backups/
+output/
+tmp/
+data/
+**/data/
+**/certs/
+**/certs-*/
+**/test-output/
+**/.env
+**/.env.*
+**/secrets/
+mobile-app/node_modules/
+mobile-app/.expo/

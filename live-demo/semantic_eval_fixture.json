@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "purpose": "Fixed public bilingual retrieval fixtures, frozen before the first real ranking run. No example tuning after scores.",
+  "observations": [
+    {"id":"library_en","language":"en","text":"Please return borrowed books to the library counter before Friday."},
+    {"id":"pharmacy_fr","language":"fr","text":"La pharmacie est ouverte de neuf heures à dix-huit heures."},
+    {"id":"exit_en","language":"en","text":"Emergency exit. Keep this door clear at all times."},
+    {"id":"entrance_fr","language":"fr","text":"Entrée réservée au personnel autorisé."},
+    {"id":"wash_en","language":"en","text":"Wash your hands with soap before entering the kitchen."},
+    {"id":"payment_fr","language":"fr","text":"Paiement par carte uniquement. Les espèces ne sont pas acceptées."},
+    {"id":"floor_en","language":"en","text":"Caution: wet floor. Cleaning in progress."},
+    {"id":"quiet_fr","language":"fr","text":"Silence, s’il vous plaît. Examen en cours."},
+    {"id":"lift_en","language":"en","text":"The lift is out of order. Please use the stairs."},
+    {"id":"parking_fr","language":"fr","text":"Stationnement réservé aux visiteurs. Durée maximale : deux heures."},
+    {"id":"pickup_en","language":"en","text":"Collect online orders at the reception desk."},
+    {"id":"delivery_fr","language":"fr","text":"Livraisons : utiliser l’entrée arrière."}
+  ],
+  "queries": [
+    {"id":"en_paraphrase_books","category":"english_paraphrase","text":"Where should I take the books I borrowed?","relevant":["library_en"],"scored":true},
+    {"id":"fr_paraphrase_pharmacy","category":"french_paraphrase","text":"À quelle heure puis-je acheter des médicaments ?","relevant":["pharmacy_fr"],"scored":true},
+    {"id":"fr_to_en_lift","category":"cross_language","text":"L’ascenseur fonctionne-t-il ?","relevant":["lift_en"],"scored":true},
+    {"id":"en_to_fr_cash","category":"cross_language","text":"Can I pay with cash?","relevant":["payment_fr"],"scored":true},
+    {"id":"en_literal_exit","category":"literal","text":"Emergency exit","relevant":["exit_en"],"scored":true},
+    {"id":"fr_literal_entrance","category":"literal","text":"Entrée réservée au personnel autorisé","relevant":["entrance_fr"],"scored":true},
+    {"id":"fr_accents_parking","category":"french_paraphrase","text":"Combien de temps puis-je garer ma voiture ?","relevant":["parking_fr"],"scored":true},
+    {"id":"en_paraphrase_hands","category":"english_paraphrase","text":"What should I do to my hands before going into the kitchen?","relevant":["wash_en"],"scored":true},
+    {"id":"en_to_fr_exam","category":"cross_language","text":"Are people taking a test here?","relevant":["quiet_fr"],"scored":true},
+    {"id":"fr_to_en_pickup","category":"cross_language","text":"Où récupérer ma commande passée sur Internet ?","relevant":["pickup_en"],"scored":true},
+    {"id":"fr_paraphrase_delivery","category":"french_paraphrase","text":"Par quelle porte le livreur doit-il passer ?","relevant":["delivery_fr"],"scored":true},
+    {"id":"en_paraphrase_floor","category":"english_paraphrase","text":"Why is the floor slippery?","relevant":["floor_en"],"scored":true},
+    {"id":"ambiguous_entrance","category":"ambiguous","text":"Where is the entrance?","relevant":["entrance_fr","delivery_fr"],"scored":false},
+    {"id":"ambiguous_direction","category":"ambiguous","text":"Où dois-je aller ?","relevant":[],"scored":false},
+    {"id":"unrelated_weather","category":"unrelated","text":"What is the weather forecast for next weekend?","relevant":[],"scored":false},
+    {"id":"unrelated_cake","category":"unrelated","text":"Comment préparer un gâteau au chocolat ?","relevant":[],"scored":false}
+  ]
+}

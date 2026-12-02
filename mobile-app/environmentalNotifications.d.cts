@@ -1,0 +1,8 @@
+import type { TrackedEnvironmentalDetection } from './environmentalTracking.cjs';
+export const OBSTACLES: Set<string>;
+export type EnvironmentalNotificationState = { pending: Array<{ trackId:number; label:string; confidence:number; horizontalPosition:string; priority:number; createdAt:number }>; notifiedTrackIds:Set<number>; lastByLabel:Map<string,number>; decisions:Array<{ trackId:number; label:string; reason:string; confidence:number; priority:number }> };
+export function createEnvironmentalNotificationState(): EnvironmentalNotificationState;
+export function decideEnvironmentalNotifications(state: EnvironmentalNotificationState, detections: TrackedEnvironmentalDetection[], now: number, options?: { cooldownMs?:number; minimumConfidence?:number; stableFrames?:number; pendingTtlMs?:number }): { state:EnvironmentalNotificationState; decisions:EnvironmentalNotificationState['decisions']; notification:{ items:EnvironmentalNotificationState['pending']; priority:number; createdAt:number } | null };
+export function markEnvironmentalNotificationDelivered(state:EnvironmentalNotificationState, notification:NonNullable<ReturnType<typeof decideEnvironmentalNotifications>['notification']>, now:number): EnvironmentalNotificationState;
+export function cancelEnvironmentalNotifications(state:EnvironmentalNotificationState): EnvironmentalNotificationState;
+export function formatEnvironmentalNotification(notification:NonNullable<ReturnType<typeof decideEnvironmentalNotifications>['notification']>, options:{labels:Record<string,string>;positions:Record<string,string>;framePosition:string;multiple:string;possibleObstacle:string;detected:string}): string;

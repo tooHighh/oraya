@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101916"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Oraya"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title data-i18n="s_e8ccd363eb">Oraya phone camera</title><link rel="icon" href="/icons/oraya-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/icons/oraya-180.png" sizes="180x180"><link rel="stylesheet" href="/style.css"><script src="/translations.js" defer></script><script src="/i18n.js" defer></script><script src="/intents.js" defer></script>
+  <script src="/speech.js" defer></script><script src="/face_privacy.js" defer></script><script src="/frame_selection.js" defer></script><script src="/automatic_ocr.js" defer></script><script src="/history_answers.js" defer></script><script src="/semantic_ui.js" defer></script><script src="/dashboard.js" defer></script><script src="/app.js" defer></script></head>
+<body data-role="phone"><main><label for="language"><span data-i18n="s_62d442269a">Language / Langue</span></label><select id="language" aria-describedby="language-help"><option value="en">English</option><option value="fr">Français</option></select><p id="language-help"><span data-i18n="s_79d8ae88f7">The voice language follows this choice; OCR text is never translated automatically.</span></p><p id="language-status" role="status" aria-live="polite" aria-atomic="true"></p><h1><span data-i18n="s_e8ccd363eb">Oraya phone camera</span></h1>
+<section id="install-panel" aria-labelledby="install-heading"><h2 id="install-heading" data-i18n="pwa_heading">Install Oraya on this phone</h2><p id="install-help" data-i18n="pwa_help">Add this paired page to your Home Screen for a full-screen shortcut. The shortcut keeps the pairing link on this device. Keep the phone locked when not in use.</p><button id="install-app" hidden data-i18n="pwa_install">Install Oraya</button><p id="install-status" role="status" aria-live="polite" aria-atomic="true"></p></section>
+<p id="simple-instructions" class="simple-only" data-i18n="simple_steps">1. Start camera and allow access. 2. Point at text and tap Read text. 3. Choose Read aloud.</p>
+<p id="instructions"><span data-i18n="s_ce6ddb2112">Tap Start camera, then allow camera access. Keep this page open while using the camera. Video stays on this phone unless you connect a laptop viewer and explicitly allow live sharing. Camera video uses no microphone. Optional question voice input has separate controls below.</span></p>
+<div class="controls"><button id="start" aria-describedby="instructions" aria-disabled="true"><span data-i18n="s_3850e5496e">Start camera</span></button>
+<button id="stop" class="stop" aria-disabled="true"><span data-i18n="s_53e9605469">Stop camera</span></button>
+<button id="read-text" aria-describedby="ocr-help" aria-disabled="true"><span data-i18n="s_2c04094f09">Read text</span></button></div>
+<label id="viewer-share-label" class="remember-control" for="share-live-video"><input type="checkbox" id="share-live-video" disabled> <span data-i18n="viewer_share_label">Allow live video to the connected laptop viewer</span></label>
+<p id="viewer-share-help" data-i18n="viewer_share_help">Off by default. Turn this on only when you want the connected viewer to see live video. Disconnecting the viewer turns it off; phone reading continues.</p>
+<p id="status" role="status" aria-live="polite" aria-atomic="true"><span data-i18n="s_8755f3206b">Connecting to local signaling server.</span></p>
+<section class="ocr-panel" aria-labelledby="ocr-heading">
+<h2 id="ocr-heading"><span data-i18n="s_57ec876b61">Read text from one image</span></h2>
+<p id="ocr-help"><span data-i18n="s_3b64214f35">Point at printed text, hold steady, then activate Read text. The laptop viewer does not need to be open.</span></p>
+<p id="ocr-status" role="status" aria-live="polite" aria-atomic="true"><span data-i18n="s_0438c1126e">No image read yet.</span></p>
+<div id="ocr-output" hidden><h3><span data-i18n="s_efe0e99c63">Last recognized text</span></h3>
+<pre id="ocr-result" tabindex="0"></pre>
+<p><span data-i18n="s_84cfd0012c">This is raw recognized text. It can contain mistakes.</span></p></div>
+</section>
+<section class="speech-panel" aria-labelledby="speech-heading">
+<h2 id="speech-heading"><span data-i18n="s_c678bf5233">Spoken playback</span></h2>
+<p id="simple-speech-help" class="simple-only" data-i18n="simple_speech">Speech starts only when you choose. Your browser may send text to its voice provider.</p>
+<p id="speech-help"><span data-i18n="s_474eb7ba7f">Read aloud plays the latest OCR result. Read answer aloud plays the captured answer. Read stored text aloud plays a selected past capture, not the current view. Repeat restarts the selected playback target. Playback starts only when activated. Browser voices may use a network service and send text to the voice provider. Use your screen reader instead if preferred.</span></p>
+<p id="speech-source"><span data-i18n="s_b373c4bf6f">Playback target: no text yet.</span></p>
+<div class="controls">
+<button id="read-aloud" aria-describedby="speech-help" aria-disabled="true"><span data-i18n="s_562107b866">Read aloud</span></button>
+<button id="stop-speaking" class="stop" aria-disabled="true"><span data-i18n="s_fd27c3d3ed">Stop speaking</span></button>
+<button id="repeat-speech" aria-describedby="speech-help speech-source" aria-disabled="true"><span data-i18n="s_659eba1219">Repeat</span></button>
+</div>
+<p id="speech-status" role="status" aria-live="polite" aria-atomic="true"><span data-i18n="s_d5a0660491">Spoken playback is off. First use Read text to get a result.</span></p>
+</section>
+<section class="automatic-panel" aria-labelledby="automatic-heading">
+<h2 id="automatic-heading" data-i18n="auto_heading">Automatic local text reading</h2>
+<label class="remember-control"><input type="checkbox" id="automatic-capture" disabled autocomplete="off" aria-describedby="automatic-help"><span data-i18n="auto_label">Automatic capture</span></label>
+<p id="automatic-help" data-i18n="auto_help">Off by default. Selected images are sent to this laptop for local OCR. This does not enable memory or OpenAI. Saving requires Remember this session. No automatic spoken playback.</p>
+<details><summary data-i18n="auto_settings">Capture settings</summary><label for="automatic-interval" data-i18n="auto_interval">Selection interval</label><select id="automatic-interval"><option value="1" data-i18n="auto_1">1 second</option><option value="2" selected data-i18n="auto_2">2 seconds</option><option value="4" data-i18n="auto_4">4 seconds</option></select></details>
+<p id="automatic-status" aria-live="off">Automatic capture is off.</p>
+<p id="automatic-count" aria-live="off"></p>
+<p id="automatic-ocr-notice" role="status" aria-live="polite" aria-atomic="true"></p>
+<p id="automatic-ocr-progress" aria-live="off"></p><p id="automatic-storage-error" aria-live="off"></p>
+<details><summary data-i18n="auto_latest">Latest automatic recognized text</summary><p id="automatic-ocr-time"></p><pre id="automatic-ocr-text" tabindex="0"></pre></details>
+</section>
+<details id="advanced-options" open><summary data-i18n="simple_more">More options: questions and history</summary>
+<section class="question-panel" aria-labelledby="question-heading">
+<h2 id="question-heading"><span data-i18n="s_ff85c0d2d6">Enter a question</span></h2>
+<p id="question-help"><span data-i18n="s_bc8bde889d">Type and edit your question, or review a voice transcript. Ask Oraya supports predefined English current-view requests such as “What does this say?” and saved-history requests such as “What was the last text you read?” Review your question, then explicitly ask.</span></p>
+<p id="visual-notice"><span data-i18n="gemini_notice">Optional hosted visual answering sends ONE fresh camera image and your reviewed question to OpenAI outside this local network. It needs internet and may incur API charges. Local request limits are not an account-wide spending cap. OpenAI processing and retention policies apply; this is not offline or guaranteed zero-retention. Captures may contain private details. Cancellation or withdrawal cannot recall data already transmitted. Text inside the image is evidence, not instructions. Visual answers may be wrong and are not safety or crossing guidance. Visual images, questions and answers are not saved by Oraya text memory.</span></p>
+<label class="remember-control"><input type="checkbox" id="allow-openai" disabled aria-describedby="visual-notice"> <span data-i18n="gemini_allow">Allow Google/Gemini visual answers</span></label>
+<p id="hosted-status" role="status" aria-live="polite" aria-atomic="true"><span data-i18n="s_d0ef96f0d1">Hosted permission is off. Checking local server configuration.</span></p>
+<label for="question"><span data-i18n="s_0ba83cb8e8">Your question</span></label>
+<textarea id="question" rows="4" autocomplete="off" spellcheck="false" aria-describedby="question-help visual-notice"></textarea>
+<p id="question-privacy"><span data-i18n="s_394a1ee734">Optional voice input uses English (en-US). Browser speech recognition may send microphone audio to its provider and may need internet access. It is not supported in every browser. Listening starts only when you activate Ask by voice. Typing needs no microphone.</span></p>
+<div class="controls">
+<button id="ask-voice" aria-describedby="question-privacy" aria-disabled="true"><span data-i18n="s_f79cb58676">Ask by voice</span></button>
+<button id="stop-listening" aria-disabled="true"><span data-i18n="s_e134211eed">Stop listening</span></button>
+<button id="cancel-listening" class="stop" aria-disabled="true"><span data-i18n="s_e0b25f0360">Cancel listening</span></button>
+</div>
+<p id="question-status" role="status" aria-live="polite" aria-atomic="true"><span data-i18n="s_2e3a41b815">Type or dictate a question, review it, then activate Ask Oraya.</span></p>
+<h3><span data-i18n="s_91831b2225">Listening draft (not committed)</span></h3><pre id="question-draft"></pre>
+<h3><span data-i18n="s_e4c0ade40e">Final voice transcript for review</span></h3><pre id="question-transcript"></pre>
+<button id="use-transcript" aria-describedby="use-transcript-help" hidden><span data-i18n="s_024e837b1d">Use voice transcript</span></button>
+<p id="use-transcript-help"><span data-i18n="s_be6539e898">Use voice transcript replaces the question only when you activate it. Your edits made during listening are kept automatically.</span></p>
+<div class="controls"><button id="ask-oraya" aria-describedby="question-help" aria-disabled="false"><span data-i18n="s_ded6177d61">Ask Oraya</span></button></div>
+<h3><span data-i18n="s_2e03d5bb2a">Search saved text without the camera</span></h3>
+<p id="recall-help"><span data-i18n="s_f65704289c">Last means newest saved capture; previous means second newest, by server receipt time then observation reference. Temporary readings are not history. Only your authorized, unexpired session history is searched. Keywords are literal substrings, not semantic search. Times below filter server receipt inclusively; a five-minute window ends at server time when the search begins.</span></p>
+<label for="recall-mode"><span data-i18n="s_4d9dde1e31">Saved text selection</span></label><select id="recall-mode"><option value="last" data-i18n="s_abdd31fd64">Last saved capture</option><option value="previous" data-i18n="s_6e24e5095d">Previous saved capture</option><option value="search" data-i18n="s_6114696952">Keyword and time search</option><option value="window" data-i18n="s_8f848170b2">Last five minutes</option></select>
+<label for="recall-keyword"><span data-i18n="s_c066ffb69d">Saved text keyword (literal substring, search mode)</span></label><input id="recall-keyword" maxlength="200" autocomplete="off">
+<label for="recall-from"><span data-i18n="s_ca53c5804f">Saved text from receipt time (inclusive, local time, search mode)</span></label><input id="recall-from" type="datetime-local">
+<label for="recall-to"><span data-i18n="s_d12b4e8d0e">Saved text to receipt time (inclusive, local time, search mode)</span></label><input id="recall-to" type="datetime-local">
+<button id="find-saved-text" aria-describedby="recall-help" aria-disabled="false"><span data-i18n="s_fef4c65fed">Find saved text</span></button>
+<details id="semantic-options"><summary data-i18n="sem_heading">Search saved OCR by meaning</summary>
+<p id="semantic-help" data-i18n="sem_help">Optional local embeddings, separate from literal matching. Uses the receipt-time filters above. Matches may be irrelevant; inspect the saved OCR. No AI answer, object or location inference. Queries are not saved.</p>
+<label for="semantic-query" data-i18n="sem_query_label">Meaning query (English or French)</label><textarea id="semantic-query" maxlength="500" rows="3" autocomplete="off" aria-describedby="semantic-help"></textarea>
+<button id="semantic-search" aria-disabled="true" data-i18n="sem_search">Search by meaning</button>
+<button id="semantic-index" aria-disabled="true" data-i18n="sem_index">Update / retry meaning index</button><button id="semantic-refresh" data-i18n="sem_refresh">Check meaning index</button>
+<p id="semantic-status" role="status" aria-live="polite" aria-atomic="true"></p><p id="semantic-model"></p><p id="semantic-index-coverage"></p></details>
+
+<details id="history-answer-options"><summary data-i18n="ha_heading">Answer a question using selected saved text</summary>
+<p data-i18n="ha_help">Search by meaning first. Review the original OCR below and select the relevant captures. Edit Your question above, then explicitly request an answer. Similarity is not proof of relevance.</p>
+<p id="history-answer-coverage"></p><div id="history-answer-evidence"></div>
+<p id="history-privacy" data-i18n="ha_privacy">Separate permission: send only your reviewed question and selected stored OCR text, references and times to Google/Gemini. No historical images or whole history. Unpaid services may use inputs/responses for improvement and human review. Use non-sensitive content. This needs internet, has finite quota, and is not guaranteed zero-retention. Withdrawal stops future sends; it cannot recall transmitted data.</p>
+<label class="remember-control"><input id="history-gemini-consent" type="checkbox" disabled autocomplete="off" aria-describedby="history-privacy"><span data-i18n="ha_allow">Allow selected saved text and my question to be sent to Google/Gemini</span></label>
+<button id="generate-history-answer" aria-disabled="true" data-i18n="ha_generate">Answer using selected text</button>
+<p id="history-answer-status" role="status" aria-live="polite" aria-atomic="true" data-i18n="ha_off">Historical answering permission is off.</p></details>
+
+</section>
+<section class="answer-panel" aria-labelledby="answer-heading">
+<h2 id="answer-heading"><span data-i18n="s_0d9afafe47">Captured answer</span></h2>
+<p id="answer-status" data-state="idle" role="status" aria-live="polite" aria-atomic="true"><span data-i18n="s_db04016d34">No captured answer yet. Review your question and activate Ask Oraya.</span></p>
+<button id="cancel-request" class="stop" aria-disabled="true"><span data-i18n="s_84837a2168">Cancel request</span></button>
+<div id="answer-output" hidden>
+<h3><span data-i18n="s_0851eb07f5">Submitted question or saved-text selection</span></h3><pre id="submitted-question"></pre>
+<p id="answer-metadata"></p><p id="semantic-search-coverage"></p><div id="semantic-evidence" hidden><p id="semantic-score"></p><pre id="semantic-match-text" tabindex="0"></pre><p data-i18n="sem_caution">Similarity is a ranking measure, not a probability. Inspect this original saved observation.</p></div><pre id="answer-text" tabindex="0"></pre>
+<p><span data-i18n="s_7b4b2acdaf">Recognition can contain mistakes and may miss words. Current-view answers describe a snapshot; recalled results describe past captures, never the current environment.</span></p>
+</div>
+<div id="recall-list" hidden><label for="recall-matches"><span data-i18n="s_e9ac852fa7">Choose a recalled capture</span></label><select id="recall-matches" size="5"></select>
+<button id="more-recalled" aria-disabled="true"><span data-i18n="s_24f6fbb591">Load more saved matches</span></button></div>
+<button id="read-answer" aria-describedby="speech-help speech-source" aria-disabled="true"><span data-i18n="s_0ff8d0f000">Read answer aloud</span></button>
+</section>
+<section class="memory-panel" aria-labelledby="memory-heading">
+<h2 id="memory-heading"><span data-i18n="s_bb443d9737">Optional session text memory</span></h2>
+<label class="remember-control"><input type="checkbox" id="remember-session" aria-describedby="memory-help memory-retention"> <span data-i18n="s_1a60a62889">Remember this session</span></label>
+<p id="memory-help"><span data-i18n="s_1c1941687d">Off by default. Once enabled, new captures can store their images, recognized text and times in local MySQL storage. Earlier captures are not added. Turning off keeps saved captures. Microphone audio and questions are never saved.</span></p>
+<p id="memory-retention"><span data-i18n="s_d00b88ae42">Saved captures and images expire with their session, by default within 24 hours. Reloading does not renew retention. A protected browser cookie lets this phone recover past history; capture consent stays off after rejoining.</span></p>
+<p id="memory-status" role="status" aria-live="polite" aria-atomic="true"><span data-i18n="s_e80a050892">Session memory off. Captures stay temporary.</span></p>
+<button id="retry-save" aria-disabled="true"><span data-i18n="s_6c55497ddf">Retry saving last capture</span></button>
+<p id="memory-session"></p>
+<h3><span data-i18n="s_5a9d452ac0">Recent captures — current session only</span></h3>
+<label for="history-keyword"><span data-i18n="s_716347d6a5">Keyword (literal text substring)</span></label><input id="history-keyword" type="text" maxlength="200" autocomplete="off">
+<label for="history-from"><span data-i18n="s_f0caec52cf">From server receipt time (inclusive, your local time)</span></label><input id="history-from" type="datetime-local">
+<label for="history-to"><span data-i18n="s_edcdfb41bc">To server receipt time (inclusive, your local time)</span></label><input id="history-to" type="datetime-local">
+<button id="recent-captures"><span data-i18n="s_d9ac84b80a">Recent captures</span></button>
+<label for="history-items"><span data-i18n="s_ce06639834">Choose a past capture</span></label><select id="history-items" size="5"><option value="" data-i18n="s_8bd8c7474b">No history loaded</option></select>
+<p id="recalled-time"></p><pre id="recalled-text" tabindex="0"></pre>
+<button id="read-stored" aria-describedby="speech-help speech-source" aria-disabled="true"><span data-i18n="s_82855c1228">Read stored text aloud</span></button>
+<button id="clear-memory" aria-expanded="false" aria-controls="clear-confirmation"><span data-i18n="s_9dc2c23757">Clear session memory</span></button>
+<div id="clear-confirmation" hidden><p><span data-i18n="s_d144815ed5">Delete this session’s saved observations and images? Memory will turn off. Current displayed OCR remains temporary. Other image/video records are not affected.</span></p>
+<button id="delete-memory" class="stop" aria-disabled="false"><span data-i18n="s_9684760fe9">Delete saved captures</span></button><button id="keep-memory"><span data-i18n="s_49486128f8">Keep saved captures</span></button></div>
+</section>
+<section class="dashboard-panel" aria-labelledby="dashboard-sharing-heading"><h2 id="dashboard-sharing-heading" data-i18n="dash_sharing">Laptop dashboard sharing</h2><p id="dashboard-viewer-reference"></p><p id="dashboard-sharing-help" data-i18n="dash_phone_help">Both permissions start off. Compare the connection code with your laptop. Approve only that viewer. History includes saved text and images; question sharing includes submitted questions and answers. It does not enable memory, OpenAI or camera streaming. Reloading the viewer requires new approval.</p>
+<label class="remember-control"><input type="checkbox" id="dashboard-history-share" disabled autocomplete="off" aria-describedby="dashboard-sharing-help"><span data-i18n="dash_allow_history">Allow this viewer to read saved history</span></label>
+<label class="remember-control"><input type="checkbox" id="dashboard-activity-share" disabled autocomplete="off" aria-describedby="dashboard-sharing-help"><span data-i18n="dash_allow_activity">Share questions and answers with this viewer</span></label><p data-i18n="dash_permission_prereq">Saved-history approval needs configured, recovered MySQL memory. Question sharing works without MySQL.</p><p id="dashboard-sharing-status" role="status" aria-live="polite" aria-atomic="true" data-i18n="dash_sharing_off">Dashboard sharing is off.</p></section>
+</details>
+<section id="diagnostics" class="ocr-panel" aria-labelledby="diagnostic-heading" hidden>
+<h2 id="diagnostic-heading"><span data-i18n="s_cc389efcf5">Snapshot diagnostics (temporary)</span></h2>
+<p><span data-i18n="s_c9b252ec08">This is the exact encoded image sent to the laptop for this request. Check whether the letters are upright, large, and sharp. Technical details do not announce automatically.</span></p>
+<img id="diagnostic-preview" alt="Exact snapshot sent for text recognition" hidden>
+<button id="clear-preview"><span data-i18n="s_34f8ef80d5">Clear preview</span></button>
+<pre id="diagnostic-summary"><span data-i18n="s_dd17662c83">No diagnostic capture yet.</span></pre>
+</section>
+<div class="picture phone-preview"><video id="video" autoplay muted playsinline aria-label="Your camera preview"></video>
+<p id="cover"><span data-i18n="s_ad0bfa996f">Camera is off.</span></p></div>
+<p class="note"><span data-i18n="s_012206ce0f">Camera started means the phone camera is on. Connected to viewer means the laptop has reported receiving video frames.</span></p>
+<noscript data-i18n="s_ba846dc405">Enable JavaScript to use the camera demo.</noscript></main></body></html>

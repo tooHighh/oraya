@@ -1,0 +1,9 @@
+{
+    admin off
+}
+
+localhost {
+    tls internal
+    encode zstd gzip
+    reverse_proxy backend:8080
+}

@@ -1,0 +1,283 @@
+diff --git a/node_modules/expo-speech-recognition/android/src/main/java/expo/modules/speechrecognition/ExpoSpeechRecognitionModule.kt b/node_modules/expo-speech-recognition/android/src/main/java/expo/modules/speechrecognition/ExpoSpeechRecognitionModule.kt
+index 25786d5..baf2b74 100644
+--- a/node_modules/expo-speech-recognition/android/src/main/java/expo/modules/speechrecognition/ExpoSpeechRecognitionModule.kt
++++ b/node_modules/expo-speech-recognition/android/src/main/java/expo/modules/speechrecognition/ExpoSpeechRecognitionModule.kt
+@@ -64,6 +64,7 @@ class ExpoSpeechRecognitionModule : Module() {
+             Events(
+                 // Fired when the user agent has started to capture audio.
+                 "audiostart",
++                "audiobuffer",
+                 // Fired when the user agent has finished capturing audio.
+                 "audioend",
+                 // Fired when the speech recognition service has disconnected.
+diff --git a/node_modules/expo-speech-recognition/android/src/main/java/expo/modules/speechrecognition/ExpoSpeechService.kt b/node_modules/expo-speech-recognition/android/src/main/java/expo/modules/speechrecognition/ExpoSpeechService.kt
+index c611f27..0a4ad80 100644
+--- a/node_modules/expo-speech-recognition/android/src/main/java/expo/modules/speechrecognition/ExpoSpeechService.kt
++++ b/node_modules/expo-speech-recognition/android/src/main/java/expo/modules/speechrecognition/ExpoSpeechService.kt
+@@ -49,6 +49,8 @@ class ExpoSpeechService(
+ ) : RecognitionListener {
+     private var speech: SpeechRecognizer? = null
+     private val mainHandler = Handler(Looper.getMainLooper())
++    private var recognitionSession = 0L
++    private var hasReceivedBuffer = false
+ 
+     private lateinit var options: SpeechRecognitionOptions
+     private var lastVolumeChangeEventTime: Long = 0L
+@@ -63,7 +65,7 @@ class ExpoSpeechService(
+     private var lastDetectedLanguage: String? = null
+     private var lastLanguageConfidence: Float? = null
+ 
+-    var recognitionState = RecognitionState.INACTIVE
++    @Volatile var recognitionState = RecognitionState.INACTIVE
+ 
+     companion object {
+         @SuppressLint("QueryPermissionsNeeded")
+@@ -114,9 +116,11 @@ class ExpoSpeechService(
+ 
+     /** Starts speech recognition */
+     fun start(options: SpeechRecognitionOptions) {
+-        this.options = options
+         mainHandler.post {
+             log("Start recognition.")
++            val session = ++recognitionSession
++            this.options = options
++            hasReceivedBuffer = false
+ 
+             // Destroy any previous SpeechRecognizer / audio recorder
+             try {
+@@ -146,7 +150,7 @@ class ExpoSpeechService(
+                     }
+ 
+                 // Start listening
+-                speech?.setRecognitionListener(this)
++                speech?.setRecognitionListener(listenerFor(session))
+                 speech?.startListening(intent)
+ 
+                 delayedFileStreamer?.startStreaming()
+@@ -173,6 +177,25 @@ class ExpoSpeechService(
+         }
+     }
+ 
++    private fun listenerFor(session: Long): RecognitionListener =
++        object : RecognitionListener by this@ExpoSpeechService {
++            private fun current(callback: () -> Unit) {
++                if (session == recognitionSession) callback()
++            }
++
++            override fun onReadyForSpeech(params: Bundle?) = current { this@ExpoSpeechService.onReadyForSpeech(params) }
++            override fun onBeginningOfSpeech() = current { this@ExpoSpeechService.onBeginningOfSpeech() }
++            override fun onRmsChanged(rmsdB: Float) = current { this@ExpoSpeechService.onRmsChanged(rmsdB) }
++            override fun onBufferReceived(buffer: ByteArray?) = current { this@ExpoSpeechService.onBufferReceived(buffer) }
++            override fun onEndOfSpeech() = current { this@ExpoSpeechService.onEndOfSpeech() }
++            override fun onError(error: Int) = current { this@ExpoSpeechService.onError(error) }
++            override fun onResults(results: Bundle?) = current { this@ExpoSpeechService.onResults(results) }
++            override fun onPartialResults(results: Bundle?) = current { this@ExpoSpeechService.onPartialResults(results) }
++            override fun onLanguageDetection(results: Bundle) = current { this@ExpoSpeechService.onLanguageDetection(results) }
++            override fun onSegmentResults(results: Bundle) = current { this@ExpoSpeechService.onSegmentResults(results) }
++            override fun onEndOfSegmentedSession() = current { this@ExpoSpeechService.onEndOfSegmentedSession() }
++        }
++
+     /**
+      * Stops the audio recorder and sends the recorded audio file path to the app.
+      */
+@@ -206,6 +229,7 @@ class ExpoSpeechService(
+      */
+     fun stop() {
+         mainHandler.post {
++            if (recognitionState != RecognitionState.ACTIVE && recognitionState != RecognitionState.STARTING) return@post
+             recognitionState = RecognitionState.STOPPING
+             try {
+                 speech?.stopListening()
+@@ -223,7 +247,7 @@ class ExpoSpeechService(
+      * final result is emitted.
+      */
+     fun abort() {
+-        teardownAndEnd()
++        mainHandler.post { teardownAndEnd() }
+     }
+ 
+     /**
+@@ -232,32 +256,33 @@ class ExpoSpeechService(
+     fun destroy() {
+         // Overwrite sendEvent to prevent sending events after destroy
+         sendEvent = { _, _ -> }
+-        teardownAndEnd()
++        mainHandler.post { teardownAndEnd() }
+     }
+ 
+     /**
+      * Stops speech recognition, recording and updates state
+      */
+     private fun teardownAndEnd(state: RecognitionState = RecognitionState.INACTIVE) {
++        if (recognitionState == RecognitionState.INACTIVE || recognitionState == RecognitionState.ERROR) return
++        recognitionSession += 1
+         recognitionState = RecognitionState.STOPPING
+-        mainHandler.post {
+-            try {
+-                speech?.cancel()
+-            } catch (e: Exception) {
+-                // do nothing
+-            }
+-            try {
+-                speech?.destroy()
+-            } catch (e: Throwable) {
+-                // Ignore Android framework bug where unbindService throws IllegalArgumentException
+-            }
+-            speech = null
++        try {
++            speech?.cancel()
++        } catch (_: Exception) {}
++        try {
++            speech?.destroy()
++        } catch (_: Throwable) {
++            // Android can report that the service was already unbound.
++        }
++        speech = null
++        try {
+             stopRecording()
++        } finally {
+             soundState = SoundState.INACTIVE
+-            sendEvent("end", null)
+-            recognitionState = state
+-            delayedFileStreamer?.close()
++            val streamer = delayedFileStreamer
+             delayedFileStreamer = null
++            recognitionState = state
++            try { streamer?.close() } finally { sendEvent("end", null) }
+         }
+     }
+ 
+@@ -382,7 +407,7 @@ class ExpoSpeechService(
+             // Optional list of strings, towards which the recognizer should bias the recognition results.
+             // These are separate from the device context.
+             val strings = ArrayList(contextualStrings)
+-            log("biasing strings: ${strings.joinToString(", ")}")
++            log("biasing strings enabled; count=${strings.size}")
+             intent.putExtra(
+                 RecognizerIntent.EXTRA_BIASING_STRINGS,
+                 // List<String> -> ArrayList<java.lang.String>
+@@ -407,7 +432,7 @@ class ExpoSpeechService(
+         val language = options.lang.takeIf { it.isNotEmpty() } ?: Locale.getDefault().toString()
+         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+ 
+-        log("androidIntentOptions: ${options.androidIntentOptions}")
++        log("androidIntentOptions applied; count=${options.androidIntentOptions?.size ?: 0}")
+ 
+         // Add any additional intent extras provided by the user
+         options.androidIntentOptions?.forEach { (key, value) ->
+@@ -416,7 +441,7 @@ class ExpoSpeechService(
+             val field = RecognizerIntent::class.java.getDeclaredField(key)
+             val fieldValue = field.get(null) as? String
+ 
+-            log("Resolved key $key -> $fieldValue with value: $value (${value.javaClass.name})")
++            log("Resolved intent option $key -> $fieldValue (type=${value.javaClass.simpleName})")
+             when (value) {
+                 is Boolean -> intent.putExtra(fieldValue, value)
+                 is Int -> intent.putExtra(fieldValue, value)
+@@ -474,9 +499,9 @@ class ExpoSpeechService(
+     override fun onReadyForSpeech(params: Bundle?) {
+         // Avoid sending this event if there was an error
+         // An error may preempt this event in the case of a permission error or a language not supported error
+-        if (recognitionState != RecognitionState.ERROR) {
+-            sendEvent("start", null)
++        if (recognitionState == RecognitionState.STARTING) {
+             recognitionState = RecognitionState.ACTIVE
++            sendEvent("start", null)
+         }
+     }
+ 
+@@ -525,7 +550,10 @@ class ExpoSpeechService(
+     }
+ 
+     override fun onBufferReceived(buffer: ByteArray?) {
+-        // More sound has been received.
++        if (!hasReceivedBuffer && buffer != null && buffer.isNotEmpty()) {
++            hasReceivedBuffer = true
++            sendEvent("audiobuffer", mapOf("byteCount" to buffer.size))
++        }
+     }
+ 
+     override fun onEndOfSpeech() {
+@@ -633,7 +661,7 @@ class ExpoSpeechService(
+                 ),
+             )
+         }
+-        log("onResults(), results: $resultsList")
++        log("onResults(); result_count=${resultsList.size}; transcript_redacted=true")
+ 
+         teardownAndEnd()
+     }
+@@ -643,7 +671,7 @@ class ExpoSpeechService(
+         // Avoid sending result event if there was an empty result, or the first result is an empty string
+         val nonEmptyStrings = partialResultsList.filter { it["transcript"]?.toString()?.isNotEmpty() ?: false }
+ 
+-        log("onPartialResults(), results: $nonEmptyStrings")
++        log("onPartialResults(); result_count=${nonEmptyStrings.size}; transcript_redacted=true")
+         if (nonEmptyStrings.isNotEmpty()) {
+             sendEvent("result", mapOf("results" to nonEmptyStrings, "isFinal" to false))
+         }
+@@ -682,15 +710,12 @@ class ExpoSpeechService(
+                 mapOf(
+                     "results" to resultsList,
+                     "isFinal" to true,
++                    "isSegment" to true,
+                 ),
+             )
+         }
+-        log("onSegmentResults(), transcriptions: $resultsList")
++        log("onSegmentResults(); result_count=${resultsList.size}; transcript_redacted=true")
+ 
+-        // If the user opted to stop
+-        if (recognitionState == RecognitionState.STOPPING) {
+-            teardownAndEnd()
+-        }
+     }
+ 
+     override fun onEndOfSegmentedSession() {
+diff --git a/node_modules/expo-speech-recognition/build/ExpoSpeechRecognitionModule.types.d.ts b/node_modules/expo-speech-recognition/build/ExpoSpeechRecognitionModule.types.d.ts
+index 4643d99..9e67e30 100644
+--- a/node_modules/expo-speech-recognition/build/ExpoSpeechRecognitionModule.types.d.ts
++++ b/node_modules/expo-speech-recognition/build/ExpoSpeechRecognitionModule.types.d.ts
+@@ -49,6 +49,7 @@ export type ExpoSpeechRecognitionResultSegment = {
+ /** Fired when there's a speech result. The result may be partial or final */
+ export type ExpoSpeechRecognitionResultEvent = {
+     isFinal: boolean;
++    isSegment?: boolean;
+     results: ExpoSpeechRecognitionResult[];
+ };
+ export type ExpoSpeechRecognitionErrorCode = 
+@@ -113,6 +114,7 @@ export type LanguageDetectionEvent = {
+  * Events that are dispatched from the native side
+  */
+ export type ExpoSpeechRecognitionNativeEventMap = {
++    audiobuffer: { byteCount: number };
+     result: ExpoSpeechRecognitionResultEvent;
+     error: ExpoSpeechRecognitionErrorEvent;
+     start: null;
+@@ -747,4 +749,4 @@ export type AVAudioSessionCategoryOptionsValue = (typeof AVAudioSessionCategoryO
+  */
+ export type AVAudioSessionModeValue = (typeof AVAudioSessionMode)[keyof typeof AVAudioSessionMode];
+ export {};
+-//# sourceMappingURL=ExpoSpeechRecognitionModule.types.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=ExpoSpeechRecognitionModule.types.d.ts.map
+diff --git a/node_modules/expo-speech-recognition/src/ExpoSpeechRecognitionModule.types.ts b/node_modules/expo-speech-recognition/src/ExpoSpeechRecognitionModule.types.ts
+index 4a55ac7..346785b 100644
+--- a/node_modules/expo-speech-recognition/src/ExpoSpeechRecognitionModule.types.ts
++++ b/node_modules/expo-speech-recognition/src/ExpoSpeechRecognitionModule.types.ts
+@@ -64,6 +64,7 @@ export type ExpoSpeechRecognitionResultSegment = {
+ /** Fired when there's a speech result. The result may be partial or final */
+ export type ExpoSpeechRecognitionResultEvent = {
+   isFinal: boolean;
++  isSegment?: boolean;
+   results: ExpoSpeechRecognitionResult[];
+ };
+ 
+@@ -133,6 +134,7 @@ export type LanguageDetectionEvent = {
+  * Events that are dispatched from the native side
+  */
+ export type ExpoSpeechRecognitionNativeEventMap = {
++  audiobuffer: { byteCount: number };
+   result: ExpoSpeechRecognitionResultEvent;
+   error: ExpoSpeechRecognitionErrorEvent;
+   start: null;

@@ -1,0 +1,860 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "phase": "finished",
+  "run_started_at_utc": "2026-11-04T14:16:31.624505+00:00",
+  "run_finished_at_utc": "2026-11-04T14:16:47.496560+00:00",
+  "source_video": {
+    "filename": "walkthrough.mp4",
+    "path": "data/walkthrough.mp4",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "video_metadata": {
+    "reported_width": 1080.0,
+    "reported_height": 1440.0,
+    "reported_fps": 29.884088728225386,
+    "reported_frame_count": 327.0,
+    "estimated_duration_seconds": 10.942277777777777,
+    "first_decoded_width": 1080,
+    "first_decoded_height": 1440
+  },
+  "timestamps": {
+    "convention": "Approximate video-relative seconds; not wall-clock capture dates",
+    "source": "video_timestamps",
+    "fallback_events": []
+  },
+  "environment": {
+    "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+    "interpreter": "python",
+    "packages": {},
+    "cv2_version": "5.0.0"
+  },
+  "parameters": {
+    "interval_seconds": 2.0,
+    "sample_fps": 2.0,
+    "sample_interval_seconds": 0.5,
+    "quality_measurement_width": 640,
+    "selection": "Highest Laplacian variance per nonempty interval; earlier sample wins ties",
+    "sharpness": "Variance of CV_64F Laplacian on width-640 grayscale copy, aspect ratio preserved",
+    "brightness": "Mean grayscale value of the same measurement copy, scale 0-255",
+    "dhash": "64-bit, grayscale 9x8, each pixel > its right neighbor; diagnostic only",
+    "blur_cutoff": null,
+    "dhash_rejection": false
+  },
+  "counts": {
+    "decoded": 327,
+    "sampled": 22,
+    "selected": 6,
+    "successful_ocr": 6,
+    "empty_ocr": 0,
+    "failed_ocr": 0,
+    "not_processed_ocr": 0
+  },
+  "durations_seconds": {
+    "source_hash": 0.06408639997243881,
+    "selection": 4.993984499946237,
+    "ocr_initialization": 1.2145798997953534,
+    "ocr_images_wall_clock": 9.575032499851659,
+    "report": 0.0021701999939978123,
+    "total_through_report": 15.880113299936056
+  },
+  "ocr_engine_instances": 1,
+  "ocr_engine": {
+    "configuration": {
+      "Global": {
+        "text_score": 0.5,
+        "use_det": true,
+        "use_cls": true,
+        "use_rec": true,
+        "use_preprocess_img": true,
+        "min_side_len": 30,
+        "max_side_len": 2000,
+        "use_vertical_padding": true,
+        "min_height": 30,
+        "width_height_ratio": 8,
+        "return_word_box": false,
+        "return_single_char_box": false,
+        "font_path": null,
+        "log_level": "info",
+        "model_root_dir": "C:\\Users\\LENOVO\\Desktop\\Oraya\\.venv-ocr\\Lib\\site-packages\\rapidocr\\models"
+      },
+      "EngineConfig": {
+        "onnxruntime": {
+          "intra_op_num_threads": -1,
+          "inter_op_num_threads": -1,
+          "enable_cpu_mem_arena": false,
+          "cpu_ep_cfg": {
+            "arena_extend_strategy": "kSameAsRequested"
+          },
+          "use_cuda": false,
+          "cuda_ep_cfg": {
+            "device_id": 0,
+            "arena_extend_strategy": "kNextPowerOfTwo",
+            "cudnn_conv_algo_search": "EXHAUSTIVE",
+            "do_copy_in_default_stream": true
+          },
+          "use_dml": false,
+          "dml_ep_cfg": null,
+          "use_cann": false,
+          "cann_ep_cfg": {
+            "device_id": 0,
+            "arena_extend_strategy": "kNextPowerOfTwo",
+            "npu_mem_limit": 21474836480,
+            "op_select_impl_mode": "high_performance",
+            "optypelist_for_implmode": "Gelu",
+            "enable_cann_graph": true
+          },
+          "use_coreml": false,
+          "coreml_ep_cfg": {
+            "ModelFormat": "MLProgram",
+            "MLComputeUnits": "ALL",
+            "RequireStaticInputShapes": 0,
+            "EnableOnSubgraphs": 0,
+            "SpecializationStrategy": "FastPrediction",
+            "ProfileComputePlan": 0,
+            "AllowLowPrecisionAccumulationOnGPU": 0,
+            "ModelCacheDirectory": "/tmp/RapidOCR"
+          }
+        },
+        "openvino": {
+          "inference_num_threads": -1,
+          "performance_hint": null,
+          "performance_num_requests": -1,
+          "enable_cpu_pinning": null,
+          "num_streams": -1,
+          "enable_hyper_threading": null,
+          "scheduling_core_type": null
+        },
+        "paddle": {
+          "cpu_math_library_num_threads": -1,
+          "use_npu": false,
+          "npu_ep_cfg": {
+            "device_id": 0,
+            "envs": {
+              "FLAGS_npu_jit_compile": 0,
+              "FLAGS_use_stride_kernel": 0,
+              "FLAGS_allocator_strategy": "auto_growth",
+              "CUSTOM_DEVICE_BLACK_LIST": "pad3d,pad3d_grad,set_value,set_value_with_tensor",
+              "FLAGS_npu_scale_aclnn": "True",
+              "FLAGS_npu_split_aclnn": "True"
+            }
+          },
+          "use_cuda": false,
+          "cuda_ep_cfg": {
+            "device_id": 0,
+            "gpu_mem": 500
+          }
+        },
+        "torch": {
+          "use_cuda": false,
+          "cuda_ep_cfg": {
+            "device_id": 0
+          },
+          "use_npu": false,
+          "npu_ep_cfg": {
+            "device_id": 0
+          },
+          "use_mps": false
+        },
+        "tensorrt": {
+          "device_id": 0,
+          "use_fp16": true,
+          "use_int8": false,
+          "workspace_size": 1073741824,
+          "cache_dir": null,
+          "force_rebuild": false,
+          "det_profile": {
+            "min_shape": [
+              1,
+              3,
+              32,
+              32
+            ],
+            "opt_shape": [
+              1,
+              3,
+              736,
+              736
+            ],
+            "max_shape": [
+              1,
+              3,
+              2048,
+              2048
+            ]
+          },
+          "rec_profile": {
+            "min_shape": [
+              1,
+              3,
+              48,
+              32
+            ],
+            "opt_shape": [
+              6,
+              3,
+              48,
+              320
+            ],
+            "max_shape": [
+              6,
+              3,
+              48,
+              2048
+            ]
+          },
+          "cls_profile": {
+            "min_shape": [
+              1,
+              3,
+              48,
+              32
+            ],
+            "opt_shape": [
+              6,
+              3,
+              48,
+              192
+            ],
+            "max_shape": [
+              6,
+              3,
+              48,
+              192
+            ]
+          }
+        },
+        "mnn": {}
+      },
+      "Det": {
+        "engine_type": "onnxruntime",
+        "lang_type": "ch",
+        "model_type": "small",
+        "ocr_version": "PP-OCRv6",
+        "task_type": "det",
+        "model_path": null,
+        "model_dir": null,
+        "limit_side_len": 736,
+        "limit_type": "min",
+        "std": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "mean": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "thresh": 0.3,
+        "box_thresh": 0.5,
+        "max_candidates": 1000,
+        "unclip_ratio": 1.6,
+        "use_dilation": true,
+        "score_mode": "fast"
+      },
+      "Cls": {
+        "engine_type": "onnxruntime",
+        "lang_type": "ch",
+        "model_type": "mobile",
+        "ocr_version": "PP-OCRv4",
+        "task_type": "cls",
+        "model_path": null,
+        "model_dir": null,
+        "cls_image_shape": [
+          3,
+          48,
+          192
+        ],
+        "cls_batch_num": 6,
+        "cls_thresh": 0.9,
+        "label_list": [
+          "0",
+          "180"
+        ]
+      },
+      "Rec": {
+        "engine_type": "onnxruntime",
+        "lang_type": "ch",
+        "model_type": "small",
+        "ocr_version": "PP-OCRv6",
+        "task_type": "rec",
+        "model_path": null,
+        "model_dir": null,
+        "rec_keys_path": null,
+        "rec_img_shape": [
+          3,
+          48,
+          320
+        ],
+        "rec_batch_num": 6
+      },
+      "model_root_dir": "models/ocr"
+    },
+    "models": [
+      {
+        "stage": "Det",
+        "name": "PP-OCRv6_det_small.onnx",
+        "path": "PP-OCRv6_det_small.onnx",
+        "sha256": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
+        "download_url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx",
+        "configured_language": "ch",
+        "supported_language_codes": [
+          "af",
+          "az",
+          "bs",
+          "ca",
+          "ch",
+          "chinese_cht",
+          "cs",
+          "cy",
+          "da",
+          "de",
+          "en",
+          "es",
+          "et",
+          "eu",
+          "fi",
+          "fr",
+          "french",
+          "ga",
+          "german",
+          "gl",
+          "hr",
+          "hu",
+          "id",
+          "is",
+          "it",
+          "japan",
+          "ku",
+          "la",
+          "lb",
+          "lt",
+          "lv",
+          "mi",
+          "ms",
+          "mt",
+          "nl",
+          "no",
+          "oc",
+          "pl",
+          "pt",
+          "qu",
+          "rm",
+          "ro",
+          "rs_latin",
+          "sk",
+          "sl",
+          "sq",
+          "sv",
+          "sw",
+          "tl",
+          "tr",
+          "uz",
+          "vi"
+        ],
+        "session_providers": [
+          "CPUExecutionProvider"
+        ],
+        "cache_checksum_valid": true,
+        "downloaded": false
+      },
+      {
+        "stage": "Cls",
+        "name": "ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+        "path": "ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+        "sha256": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+        "download_url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+        "configured_language": "ch",
+        "supported_language_codes": [
+          "ch",
+          "multi"
+        ],
+        "session_providers": [
+          "CPUExecutionProvider"
+        ],
+        "cache_checksum_valid": true,
+        "downloaded": false
+      },
+      {
+        "stage": "Rec",
+        "name": "PP-OCRv6_rec_small.onnx",
+        "path": "PP-OCRv6_rec_small.onnx",
+        "sha256": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+        "download_url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx",
+        "configured_language": "ch",
+        "supported_language_codes": [
+          "af",
+          "az",
+          "bs",
+          "ca",
+          "ch",
+          "chinese_cht",
+          "cs",
+          "cy",
+          "da",
+          "de",
+          "en",
+          "es",
+          "et",
+          "eu",
+          "fi",
+          "fr",
+          "french",
+          "ga",
+          "german",
+          "gl",
+          "hr",
+          "hu",
+          "id",
+          "is",
+          "it",
+          "japan",
+          "ku",
+          "la",
+          "lb",
+          "lt",
+          "lv",
+          "mi",
+          "ms",
+          "mt",
+          "nl",
+          "no",
+          "oc",
+          "pl",
+          "pt",
+          "qu",
+          "rm",
+          "ro",
+          "rs_latin",
+          "sk",
+          "sl",
+          "sq",
+          "sv",
+          "sw",
+          "tl",
+          "tr",
+          "uz",
+          "vi"
+        ],
+        "session_providers": [
+          "CPUExecutionProvider"
+        ],
+        "cache_checksum_valid": true,
+        "downloaded": false
+      }
+    ],
+    "score_meaning": "Recognition model scores, not probabilities of correctness",
+    "initialization_seconds": 1.2145620000083,
+    "initialization_includes_downloads": false,
+    "initialization_scope": "Engine construction, checksum verification, and model/session loading; no inference"
+  },
+  "decode_incomplete": false,
+  "warnings": [],
+  "errors": [],
+  "frames": [
+    {
+      "id": "interval_000000",
+      "frame_index": 30,
+      "video_relative_time_seconds": 1.0313777777777777,
+      "timestamp_source": "video_timestamps",
+      "interval_start_video_seconds": 0.0,
+      "interval_end_video_seconds": 2.0,
+      "image_path": "frames/interval_000000.png",
+      "width": 1080,
+      "height": 1440,
+      "sharpness": 98.01397994384207,
+      "brightness": 105.44626685228604,
+      "dhash_hex": "f0f0f8303078717d",
+      "dhash_distance_from_previous_selected": null,
+      "ocr": {
+        "status": "ok",
+        "raw_text": "Sample text 1.1",
+        "regions": [
+          {
+            "text": "Sample text 1.1",
+            "bounding_box": [
+              [
+                193.0,
+                612.0
+              ],
+              [
+                636.0,
+                623.0
+              ],
+              [
+                631.0,
+                811.0
+              ],
+              [
+                188.0,
+                800.0
+              ]
+            ],
+            "model_score": 0.9983
+          }
+        ],
+        "model_scores": [
+          0.9983
+        ],
+        "inference_seconds": 1.876994000049308,
+        "error": null
+      }
+    },
+    {
+      "id": "interval_000001",
+      "frame_index": 105,
+      "video_relative_time_seconds": 3.533288888888889,
+      "timestamp_source": "video_timestamps",
+      "interval_start_video_seconds": 2.0,
+      "interval_end_video_seconds": 4.0,
+      "image_path": "frames/interval_000001.png",
+      "width": 1080,
+      "height": 1440,
+      "sharpness": 178.96036116581848,
+      "brightness": 98.29926362837045,
+      "dhash_hex": "c5e66e6ee68bcbd1",
+      "dhash_distance_from_previous_selected": 36,
+      "ocr": {
+        "status": "ok",
+        "raw_text": "Sample text 2.1\nSample text 2.2",
+        "regions": [
+          {
+            "text": "Sample text 2.1",
+            "bounding_box": [
+              [
+                0.0,
+                260.0
+              ],
+              [
+                179.0,
+                260.0
+              ],
+              [
+                179.0,
+                428.0
+              ],
+              [
+                0.0,
+                428.0
+              ]
+            ],
+            "model_score": 0.92125
+          },
+          {
+            "text": "Sample text 2.2",
+            "bounding_box": [
+              [
+                0.0,
+                726.0
+              ],
+              [
+                213.0,
+                775.0
+              ],
+              [
+                191.0,
+                872.0
+              ],
+              [
+                0.0,
+                823.0
+              ]
+            ],
+            "model_score": 0.87829
+          }
+        ],
+        "model_scores": [
+          0.92125,
+          0.87829
+        ],
+        "inference_seconds": 1.5496435000095516,
+        "error": null
+      }
+    },
+    {
+      "id": "interval_000002",
+      "frame_index": 119,
+      "video_relative_time_seconds": 4.000311111111111,
+      "timestamp_source": "video_timestamps",
+      "interval_start_video_seconds": 4.0,
+      "interval_end_video_seconds": 6.0,
+      "image_path": "frames/interval_000002.png",
+      "width": 1080,
+      "height": 1440,
+      "sharpness": 160.45785262058618,
+      "brightness": 96.85025095252051,
+      "dhash_hex": "e6379fff73c1c1c4",
+      "dhash_distance_from_previous_selected": 27,
+      "ocr": {
+        "status": "ok",
+        "raw_text": "Sample text 3.1",
+        "regions": [
+          {
+            "text": "Sample text 3.1",
+            "bounding_box": [
+              [
+                67.0,
+                247.0
+              ],
+              [
+                350.0,
+                253.0
+              ],
+              [
+                344.0,
+                488.0
+              ],
+              [
+                61.0,
+                482.0
+              ]
+            ],
+            "model_score": 0.74584
+          }
+        ],
+        "model_scores": [
+          0.74584
+        ],
+        "inference_seconds": 1.365286699961871,
+        "error": null
+      }
+    },
+    {
+      "id": "interval_000003",
+      "frame_index": 179,
+      "video_relative_time_seconds": 6.001833333333334,
+      "timestamp_source": "video_timestamps",
+      "interval_start_video_seconds": 6.0,
+      "interval_end_video_seconds": 8.0,
+      "image_path": "frames/interval_000003.png",
+      "width": 1080,
+      "height": 1440,
+      "sharpness": 158.57514254725012,
+      "brightness": 113.75970655041031,
+      "dhash_hex": "c73f1d0f0bf8f3b1",
+      "dhash_distance_from_previous_selected": 25,
+      "ocr": {
+        "status": "ok",
+        "raw_text": "Sample text 4.1\nSample text 4.2",
+        "regions": [
+          {
+            "text": "Sample text 4.1",
+            "bounding_box": [
+              [
+                0.0,
+                17.0
+              ],
+              [
+                111.0,
+                32.0
+              ],
+              [
+                102.0,
+                102.0
+              ],
+              [
+                0.0,
+                87.0
+              ]
+            ],
+            "model_score": 0.97204
+          },
+          {
+            "text": "Sample text 4.2",
+            "bounding_box": [
+              [
+                739.0,
+                347.0
+              ],
+              [
+                929.0,
+                376.0
+              ],
+              [
+                910.0,
+                503.0
+              ],
+              [
+                719.0,
+                474.0
+              ]
+            ],
+            "model_score": 0.97571
+          }
+        ],
+        "model_scores": [
+          0.97204,
+          0.97571
+        ],
+        "inference_seconds": 1.4312750999815762,
+        "error": null
+      }
+    },
+    {
+      "id": "interval_000004",
+      "frame_index": 254,
+      "video_relative_time_seconds": 8.503744444444445,
+      "timestamp_source": "video_timestamps",
+      "interval_start_video_seconds": 8.0,
+      "interval_end_video_seconds": 10.0,
+      "image_path": "frames/interval_000004.png",
+      "width": 1080,
+      "height": 1440,
+      "sharpness": 287.7250225619117,
+      "brightness": 109.66229484173505,
+      "dhash_hex": "cd730f8f413c7d39",
+      "dhash_distance_from_previous_selected": 20,
+      "ocr": {
+        "status": "ok",
+        "raw_text": "Sample text 5.1\nSample text 5.2\nSample text 5.3\nSample text 5.4",
+        "regions": [
+          {
+            "text": "Sample text 5.1",
+            "bounding_box": [
+              [
+                263.0,
+                282.0
+              ],
+              [
+                404.0,
+                286.0
+              ],
+              [
+                403.0,
+                324.0
+              ],
+              [
+                262.0,
+                320.0
+              ]
+            ],
+            "model_score": 0.95452
+          },
+          {
+            "text": "Sample text 5.2",
+            "bounding_box": [
+              [
+                832.0,
+                492.0
+              ],
+              [
+                948.0,
+                515.0
+              ],
+              [
+                936.0,
+                579.0
+              ],
+              [
+                819.0,
+                556.0
+              ]
+            ],
+            "model_score": 0.93907
+          },
+          {
+            "text": "Sample text 5.3",
+            "bounding_box": [
+              [
+                76.0,
+                692.0
+              ],
+              [
+                294.0,
+                704.0
+              ],
+              [
+                288.0,
+                806.0
+              ],
+              [
+                71.0,
+                793.0
+              ]
+            ],
+            "model_score": 0.99962
+          },
+          {
+            "text": "Sample text 5.4",
+            "bounding_box": [
+              [
+                741.0,
+                766.0
+              ],
+              [
+                990.0,
+                833.0
+              ],
+              [
+                977.0,
+                883.0
+              ],
+              [
+                727.0,
+                816.0
+              ]
+            ],
+            "model_score": 0.99723
+          }
+        ],
+        "model_scores": [
+          0.95452,
+          0.93907,
+          0.99962,
+          0.99723
+        ],
+        "inference_seconds": 1.5429384000599384,
+        "error": null
+      }
+    },
+    {
+      "id": "interval_000005",
+      "frame_index": 314,
+      "video_relative_time_seconds": 10.508611111111112,
+      "timestamp_source": "video_timestamps",
+      "interval_start_video_seconds": 10.0,
+      "interval_end_video_seconds": 12.0,
+      "image_path": "frames/interval_000005.png",
+      "width": 1080,
+      "height": 1440,
+      "sharpness": 135.78807687165673,
+      "brightness": 76.02190430832357,
+      "dhash_hex": "8ecfef6bc7868487",
+      "dhash_distance_from_previous_selected": 35,
+      "ocr": {
+        "status": "ok",
+        "raw_text": "Sample text 6.1",
+        "regions": [
+          {
+            "text": "Sample text 6.1",
+            "bounding_box": [
+              [
+                0.0,
+                731.0
+              ],
+              [
+                164.0,
+                772.0
+              ],
+              [
+                146.0,
+                847.0
+              ],
+              [
+                0.0,
+                806.0
+              ]
+            ],
+            "model_score": 0.87146
+          }
+        ],
+        "model_scores": [
+          0.87146
+        ],
+        "inference_seconds": 1.428105200175196,
+        "error": null
+      }
+    }
+  ]
+}

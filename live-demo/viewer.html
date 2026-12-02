@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oraya laptop viewer</title><link rel="stylesheet" href="/style.css"><script src="/translations.js" defer></script>
+  <script src="/i18n.js" defer></script>
+  <script src="/intents.js" defer></script>
+  <script src="/semantic_ui.js" defer></script><script src="/dashboard.js" defer></script><script src="/app.js" defer></script></head>
+<body data-role="viewer"><main><header class="viewer-header"><div><h1 data-i18n="dash_heading">Oraya laptop viewer</h1><p data-i18n="dash_intro">On the same Wi-Fi, start camera sharing in the Oraya app or use the paired browser phone page.</p></div><div class="viewer-language"><label for="language" data-i18n="s_62d442269a">Language / Langue</label><select id="language"><option value="en">English</option><option value="fr">Français</option></select><p id="language-status" role="status"></p></div></header>
+<div class="dashboard-live-grid"><section class="dashboard-video" aria-labelledby="dashboard-live-heading"><h2 id="dashboard-live-heading" data-i18n="dash_live_heading">Live camera</h2>
+<p id="status" role="status" aria-live="polite" aria-atomic="true">Connecting to local signaling server.</p>
+<p id="publisher-status" role="status" aria-live="polite" aria-atomic="true"></p>
+<details class="stream-diagnostics"><summary>Stream diagnostics / Diagnostic vidéo</summary><pre id="stream-trace"></pre></details>
+<button id="play" hidden>Show live video</button>
+<div class="picture"><video id="video" autoplay muted playsinline aria-label="Live video from phone" data-i18n-aria-label="dash_video" aria-hidden="true"></video>
+<img id="relay-frame" alt="Live camera frame from phone" hidden><p id="cover">No live picture. Waiting for phone.</p></div>
+<p id="relay-status" class="note" role="status" hidden></p><p id="relay-metrics" class="note" hidden></p>
+<p class="note" data-i18n="dash_video_help">The picture is covered whenever fresh frames stop. No audio or recording. Use Read text on the phone to read one image.</p>
+</section><section class="dashboard-panel dashboard-session" aria-labelledby="dashboard-heading"><h2 id="dashboard-heading" data-i18n="dash_dashboard">Session dashboard</h2>
+<p id="dashboard-viewer-reference"></p><p data-i18n="dash_auth_help">The phone must approve this viewer connection before history or questions are shared. Camera consent stays separate.</p>
+<div class="dashboard-grid"><section><h3 data-i18n="dash_stream_label">Camera and freshness</h3><p id="dashboard-stream"></p><p id="dashboard-camera"></p></section><section><h3 data-i18n="dash_auto_label">Automatic capture / OCR</h3><p id="dashboard-automatic"></p></section><section><h3 data-i18n="dash_manual_label">Manual OCR</h3><p id="dashboard-manual"></p></section><section><h3 data-i18n="dash_memory_label">Memory consent / availability</h3><p id="dashboard-memory"></p></section></div><p id="dashboard-result-time"></p><p id="dashboard-reported"></p><p data-i18n="dash_status_help">Phone-reported state and last-operation status are separate from video delivery. A live picture does not verify OCR or MySQL health.</p></section></div>
+<div class="dashboard-content"><section class="dashboard-panel" aria-labelledby="dashboard-history-heading"><h2 id="dashboard-history-heading" data-i18n="dash_timeline">Saved observation timeline</h2>
+<p id="dashboard-filter-help" data-i18n="dash_filter_help">From and To use your local time and apply to both searches. Leave Keyword blank to browse all frames in that time range. Open an image from its frame entry.</p>
+<label for="dashboard-from" data-i18n="dash_from">From receipt time</label><input id="dashboard-from" type="datetime-local" step="1" aria-describedby="dashboard-filter-help">
+<label for="dashboard-to" data-i18n="dash_to">To receipt time</label><input id="dashboard-to" type="datetime-local" step="1" aria-describedby="dashboard-filter-help">
+<form id="dashboard-keyword-form">
+<label for="dashboard-keyword" data-i18n="dash_keyword">Keyword</label><input id="dashboard-keyword" aria-describedby="dashboard-keyword-help" type="search" maxlength="200">
+<p id="dashboard-keyword-help" data-i18n="dash_keyword_help">Match words or phrases in saved OCR, detected object names, and scene notes. Try ROOM 204 or door.</p>
+<button id="dashboard-refresh" type="submit" disabled data-i18n="dash_refresh">Search saved frames</button>
+</form>
+<form id="dashboard-meaning-form">
+<label for="dashboard-semantic-query" data-i18n="sem_query_label">Meaning query (English or French)</label><input id="dashboard-semantic-query" aria-describedby="dashboard-meaning-help" type="search" maxlength="500" autocomplete="off">
+<p id="dashboard-meaning-help" data-i18n="dash_meaning_help">Rank indexed frames by similarity to a phrase in English or French. Try Where can I leave a borrowed book?</p>
+<button id="dashboard-semantic-search" type="submit" aria-disabled="true" data-i18n="sem_search">Search by meaning</button>
+</form>
+<p id="dashboard-semantic-coverage"></p>
+<p id="dashboard-history-status" role="status" aria-live="polite" aria-atomic="true" data-i18n="dash_history_locked">History requires phone approval.</p><ol id="dashboard-timeline"></ol></section>
+<section class="dashboard-panel" aria-labelledby="dashboard-activity-heading"><h2 id="dashboard-activity-heading" data-i18n="dash_activity_heading">Questions and answers</h2><p data-i18n="dash_activity_help">The phone can share up to ten recent answers with this viewer. Previous answers expire after 30 minutes or when sharing ends.</p><p id="dashboard-activity-status"></p><div id="dashboard-latest-entry" hidden><h3 data-i18n="dash_question">Submitted question</h3><pre id="dashboard-question" tabindex="0"></pre><h3 data-i18n="dash_answer">Answer / evidence</h3><pre id="dashboard-activity-text" tabindex="0"></pre><p id="dashboard-activity-meta"></p><div id="dashboard-latest-evidence"></div></div><section class="dashboard-question-history" aria-labelledby="dashboard-questions-heading"><h3 id="dashboard-questions-heading" data-i18n="dash_questions_heading">Previous questions</h3><p id="dashboard-questions-status"></p><ol id="dashboard-questions"></ol></section></section>
+</div><noscript>Enable JavaScript to receive the phone video.</noscript></main></body></html>

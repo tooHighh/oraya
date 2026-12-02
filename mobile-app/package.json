@@ -1,0 +1,52 @@
+{
+  "name": "mobile-app",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "dependencies": {
+    "expo": "~58.1.0",
+    "expo-camera": "~58.0.14",
+    "expo-file-system": "~58.0.15",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-ocr-kit": "^0.1.4",
+    "expo-secure-store": "~58.0.3",
+    "expo-speech": "~58.0.4",
+    "expo-speech-recognition": "^58.0.1",
+    "expo-status-bar": "~58.0.5",
+    "jpeg-js": "^0.4.4",
+    "react": "19.3.0",
+    "react-native": "0.88.1"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
+    "patch-package": "^8.0.1",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "test:phone-modes": "node --test tests/phoneModes.test.cjs",
+    "test:accessibility": "node --test tests/accessibility.test.cjs",
+    "test:voice": "node --test tests/voiceInteraction.test.cjs",
+    "test:hands-free": "node --test tests/handsFreeInteraction.test.cjs",
+    "test:voice-inference": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/testWakeWordInference.ps1",
+    "test:recovery": "node --test tests/failureRecovery.test.cjs",
+    "test:camera-quality": "node --test tests/cameraQuality.test.cjs",
+    "test:environmental": "node --test tests/environmentalDetection.test.cjs",
+    "lint": "expo lint",
+    "postinstall": "patch-package"
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-camera"
+        ]
+      }
+    }
+  },
+  "private": true
+}
